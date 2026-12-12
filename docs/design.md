@@ -23,12 +23,14 @@ Working title. A minimalistic, pun-driven Asteroids-style browser game: the play
 
 - Holding fire shoots Errata at a steady rate, with a cap on Errata on screen. Each fades after travelling about one screen width.
 - Errata hit Vulnerabilities and the Friday 9.9.
+- Each Erratum is drawn as the green word "erratum", trailing its course, with a bright head where it hits. This teaches the term without a tutorial.
 
 ### Vulnerabilities
 
 - Severity sets size and colour: Critical (largest), Important, Moderate.
 - An Erratum hit is an incomplete fix: a Critical becomes 2 Important Follow-ups, an Important becomes 2 Moderate Follow-ups, and a Moderate disappears with a grey floating "Low · Will not fix".
-- Only Criticals carry a name on screen. Follow-ups are unnamed, except Terminal2Shell's (see [Terminal2Shell](#terminal2shell)).
+- Criticals carry their name with their CVE beneath, inside the outline.
+- A Follow-up is labelled under its outline with a related CVE when Red Hat rates it at the Follow-up's Severity (orange `CVE-2025-55184`), otherwise with `↳` and its Critical's name (`↳ java4shell`). The arrow marks descent, so an orange `java4shell` never reads as "java4shell is Important". Terminal2Shell's Follow-ups keep their prompt characters (see [Terminal2Shell](#terminal2shell)).
 
 ### Waves
 
@@ -37,7 +39,7 @@ Working title. A minimalistic, pun-driven Asteroids-style browser game: the play
 
 ### Friday 9.9
 
-- Drawn as a magenta flying-saucer outline labelled `CVSS 9.9 · Fri 16:59`. It crosses the screen, fires Escalations ("Are we affected?" emails) at the Satellite, and leaves.
+- Drawn as a magenta flying-saucer outline labelled `CVSS 9.9 · Fri 16:59`. It crosses the screen, fires Escalations at the Satellite, and leaves. Each Escalation is an email with a worried question written beside it: "Are we affected?" (most often), "Is there a patch yet?", "Can you confirm by EOD?" and others in the content file.
 - Its aim improves as the score rises.
 - It appears about every 30 seconds, and twice as often when the player's local clock says Friday after 16:00.
 - One Erratum destroys it: 990 points and a floating "Patched. Enjoy the rest of the weekend."
@@ -99,7 +101,7 @@ Shows the last few lines, each fading after a few seconds:
 [FAILED] Satellite compromised by "Are we affected?"
 ```
 
-The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up without one, the Friday 9.9, a loss to a Vulnerability, and a loss to an Escalation.
+The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up without one, the Friday 9.9, a loss to a Vulnerability, and a loss to an Escalation, which quotes that Escalation's question.
 
 ### Other text
 
@@ -133,8 +135,9 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 - Shapes:
   - Satellite: a body with two solar panels and a dish on the nose showing its heading.
   - Capsule icons: small cone-shaped space capsules.
-  - Vulnerabilities: lumpy outlines, with the name inside on Criticals.
+  - Vulnerabilities: lumpy outlines, labelled as under [Vulnerabilities](#vulnerabilities).
   - Friday 9.9: a classic flying-saucer outline.
+  - Escalations: small envelopes with their question beside them.
 - Font: Red Hat Mono, self-hosted from [RedHatOfficial/RedHatFont](https://github.com/RedHatOfficial/RedHatFont) (SIL OFL 1.1, which allows unmodified redistribution).
 - Visual reference: Asteroids: Recharged (Atari, 2021), stripped down to coloured, glowing outlines.
 

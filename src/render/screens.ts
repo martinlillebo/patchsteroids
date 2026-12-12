@@ -116,13 +116,10 @@ export class TitleAnimation {
       ctx.font = `600 15px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      glowText(ctx, entry.name, criticalX(t), SAT.y, severityColours.Critical);
-      if (t >= FIRE_AT) {
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        drawSprite(ctx, renderer.sprites.erratum!, erratumX(t), SAT.y);
-        ctx.restore();
-      }
+      glowText(ctx, entry.name, criticalX(t), SAT.y - 9, severityColours.Critical);
+      ctx.font = `500 11px ${FONT}`;
+      glowText(ctx, entry.cve, criticalX(t), SAT.y + 10, severityColours.Critical, 0.85);
+      if (t >= FIRE_AT) renderer.drawErratum(erratumX(t), SAT.y, 0);
       return;
     }
 
@@ -144,6 +141,15 @@ export class TitleAnimation {
       );
     }
     strokeGlow(ctx, path, severityColours.Important, fade);
+    const related = entry.related.filter((r) => r.severity === "Important");
+    ctx.font = `500 12px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    [-1, 1].forEach((dir, i) => {
+      const label = related.length > 0 ? related[i % related.length]!.cve : text.followUpLabel(entry.name);
+      const y = SAT.y + dir * since * 90 + VULNERABILITY_RADIUS.Important + 12;
+      glowText(ctx, label, hitX + since * 120, y, severityColours.Important, fade * 0.9);
+    });
   }
 }
 

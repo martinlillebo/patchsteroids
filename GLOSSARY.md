@@ -41,7 +41,7 @@ A hostile that crosses the screen and fires Escalations at the Satellite; the ga
 _Avoid_: saucer, UFO, Scanner, boss, enemy
 
 **Escalation**:
-What a Friday 9.9 fires: an "Are we affected?" email.
+What a Friday 9.9 fires: a worried email, most often "Are we affected?".
 _Avoid_: enemy bullet, ping
 
 ### Screen

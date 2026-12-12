@@ -16,7 +16,7 @@ const MAX_ERRATA = 4;
 const ERRATUM_SPEED = 950;
 const ERRATUM_RANGE = WORLD_WIDTH;
 
-export const VULNERABILITY_RADIUS: Record<Severity, number> = { Critical: 64, Important: 36, Moderate: 19 };
+export const VULNERABILITY_RADIUS: Record<Severity, number> = { Critical: 64, Important: 41, Moderate: 22 };
 const VULNERABILITY_SPEED: Record<Severity, [number, number]> = {
   Critical: [35, 70],
   Important: [65, 120],
@@ -91,8 +91,10 @@ export interface Vulnerability {
   origin: string;
   /** CVE named in the Boot log when patched. */
   cve: string | null;
-  /** Text drawn inside it; only Criticals and Terminal2Shell's Follow-ups have one. */
+  /** Its name: a roster name, a related CVE, a descent marker or a prompt character. */
   label: string | null;
+  /** Smaller second line: a Critical's CVE, or Terminal2Shell's CVSS. */
+  sublabel: string | null;
   terminal: boolean;
 }
 
@@ -107,6 +109,7 @@ export interface Escalation {
   pos: Vec;
   vel: Vec;
   travelled: number;
+  question: string;
 }
 
 export interface FloatingMessage {
@@ -200,6 +203,7 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
   const terminal = origin === terminal2Shell.name;
   const isCritical = spec.severity === "Critical";
   const entry = roster.find((r) => r.name === origin);
+  const cve = isCritical ? (entry?.cve ?? null) : relatedCve(game, entry, spec.severity);
   const points = 11;
   const shape = Array.from({ length: points }, () => 0.78 + random(game) * 0.3);
   const v: Vulnerability = {
@@ -211,8 +215,9 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
     spin: (random(game) - 0.5) * 0.8,
     shape,
     origin,
-    cve: isCritical ? (entry?.cve ?? null) : relatedCve(game, entry, spec.severity),
-    label: isCritical ? origin : terminal ? pick(game, terminal2Shell.prompts) : null,
+    cve,
+    label: isCritical ? origin : terminal ? pick(game, terminal2Shell.prompts) : (cve ?? text.followUpLabel(origin)),
+    sublabel: isCritical ? (terminal ? terminal2Shell.cvss : cve) : null,
     terminal,
   };
   game.vulnerabilities.push(v);
@@ -289,6 +294,7 @@ function escalate(game: Game, friday: Friday, sat: Satellite): void {
     pos: { ...friday.pos },
     vel: { x: Math.cos(aim) * ESCALATION_SPEED, y: Math.sin(aim) * ESCALATION_SPEED },
     travelled: 0,
+    question: pick(game, fridayText.questions),
   });
 }
 
@@ -448,7 +454,7 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
   const friday = game.friday && plainDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
   const escalation = game.escalations.find((e) => distance(e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS);
   if (escalation) game.escalations.splice(game.escalations.indexOf(escalation), 1);
-  const cause = vulnerability ? vulnerability.origin : friday ? fridayText.name : escalation ? text.escalationQuoted : null;
+  const cause = vulnerability ? vulnerability.origin : friday ? fridayText.name : escalation ? text.quoted(escalation.question) : null;
   if (cause) {
     log(game, "FAILED", text.compromisedBy(cause));
     loseSatellite(game, events);

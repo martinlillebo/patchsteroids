@@ -93,14 +93,28 @@ export const terminal2Shell = {
 export const friday = {
   name: "Friday 9.9",
   label: "CVSS 9.9 · Fri 16:59",
-  escalation: "Are we affected?",
+  /** Written beside each Escalation in flight. The classic is listed twice so it comes up most. */
+  questions: [
+    "Are we affected?",
+    "Are we affected?",
+    "Is there a patch yet?",
+    "Can you confirm by EOD?",
+    "Saw this on LinkedIn. Are we OK?",
+    "Do we need to reboot?",
+    "Does this affect Windows?",
+    "Is this the one from the news?",
+    "Quick call?",
+    "Can we just block it at the firewall?",
+  ],
 } as const;
 
 export const text = {
   title: "CVEsteroids",
   start: "Press Space or tap to start",
-  controlsKeyboard: "←/→ or A/D turn · ↑ or W thrust · Space fire · P pause",
-  controlsTouch: "Left thumb: steer and thrust · Right thumb: fire",
+  controlsKeyboard: "←/→ or A/D turn · ↑ or W thrust · Space fire Errata · P pause",
+  controlsTouch: "Left thumb: steer and thrust · Right thumb: fire Errata",
+  /** Drawn as each Erratum in flight. */
+  erratum: "erratum",
   best: (n: number) => `best ${n}`,
   credits:
     "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com.",
@@ -124,7 +138,9 @@ export const text = {
   patchedCritical: (name: string, cve: string) => `Patched ${name} (${cve})`,
   patchedRelated: (cve: string, origin: string) => `Patched ${cve} (${origin})`,
   patchedFollowUp: (origin: string) => `Patched follow-up to ${origin}`,
+  /** Labels a Follow-up with no related CVE at its Severity. */
+  followUpLabel: (origin: string) => `↳ ${origin}`,
   patchedFriday: `Patched ${friday.name}`,
   compromisedBy: (what: string) => `Satellite compromised by ${what}`,
-  escalationQuoted: `"${friday.escalation}"`,
+  quoted: (question: string) => `"${question}"`,
 } as const;

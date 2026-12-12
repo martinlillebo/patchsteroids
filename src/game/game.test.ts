@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { addVulnerability, createGame, step, VULNERABILITY_RADIUS, type Game, type Input } from "./game.ts";
-import { roster } from "../content.ts";
+import { friday, roster } from "../content.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
 const IDLE: Input = { turn: 0, targetHeading: null, thrust: false, fire: false };
@@ -340,6 +340,26 @@ describe("Friday 9.9", () => {
     expect(Math.max(...midway)).toBeGreaterThan(8);
   });
 
+  test("each Escalation asks one of the worried questions, and they vary", () => {
+    const asked = new Set<string>();
+    for (let seed = 1; seed <= 10; seed++) {
+      const game = fridayArena(seed);
+      for (let tick = 0; tick < 6 * 60 && game.friday && game.satellite; tick++) {
+        step(game, IDLE);
+        for (const e of game.escalations) asked.add(e.question);
+      }
+    }
+    for (const q of asked) expect(friday.questions).toContain(q);
+    expect(asked.size).toBeGreaterThan(3);
+  });
+
+  test("a Satellite lost to an Escalation is logged with that Escalation's question", () => {
+    const game = arena();
+    game.escalations.push({ pos: { ...game.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0, question: "Can you confirm by EOD?" });
+    step(game, IDLE);
+    expect(game.bootLog.map((l) => l.text)).toEqual(['Satellite compromised by "Can you confirm by EOD?"']);
+  });
+
   test("one Erratum destroys it for 990 points and a weekend message", () => {
     const game = fridayArena();
     game.friday!.pos = { x: 300, y: 200 };
@@ -362,7 +382,7 @@ describe("Friday 9.9", () => {
   test("touching an Escalation destroys the Satellite", () => {
     const game = arena();
     const sat = game.satellite!;
-    game.escalations.push({ pos: { x: sat.pos.x - 40, y: sat.pos.y }, vel: { x: 380, y: 0 }, travelled: 0 });
+    game.escalations.push({ pos: { x: sat.pos.x - 40, y: sat.pos.y }, vel: { x: 380, y: 0 }, travelled: 0, question: "Are we affected?" });
     run(game, {}, 0.2);
     expect(game.satellite).toBeNull();
   });
@@ -374,7 +394,7 @@ describe("Friday 9.9", () => {
     game.friday!.fireIn = 99;
     game.friday!.vel = { x: 150, y: 0 };
     addVulnerability(game, { severity: "Critical", pos: { x: 360, y: 200 }, vel: { x: 0, y: 0 } });
-    game.escalations.push({ pos: { x: 300, y: 600 }, vel: { x: 380, y: 0 }, travelled: 0 });
+    game.escalations.push({ pos: { x: 300, y: 600 }, vel: { x: 380, y: 0 }, travelled: 0, question: "Are we affected?" });
     addVulnerability(game, { severity: "Critical", pos: { x: 380, y: 600 }, vel: { x: 0, y: 0 } });
     run(game, {}, 0.6);
     expect(game.vulnerabilities.map((v) => v.severity)).toEqual(["Critical", "Critical"]);
@@ -427,7 +447,7 @@ describe("Boot log", () => {
     expect(lines(byVulnerability)).toEqual(["FAILED Satellite compromised by ruby2shell"]);
 
     const byEscalation = arena();
-    byEscalation.escalations.push({ pos: { ...byEscalation.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0 });
+    byEscalation.escalations.push({ pos: { ...byEscalation.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0, question: "Are we affected?" });
     step(byEscalation, IDLE);
     expect(lines(byEscalation)).toEqual(['FAILED Satellite compromised by "Are we affected?"']);
 
@@ -494,13 +514,30 @@ describe("Vulnerabilities", () => {
     expect(VULNERABILITY_RADIUS.Important).toBeGreaterThan(VULNERABILITY_RADIUS.Moderate);
   });
 
-  test("only Criticals carry a name; their Follow-ups are unnamed", () => {
+  test("a Critical carries its name with its CVE beneath", () => {
     const game = arena();
     const critical = addVulnerability(game, { severity: "Critical", pos: FAR_CORNER, vel: { x: 0, y: 0 }, origin: "NFS2ROOT" });
-    expect(critical.label).toBe("NFS2ROOT");
+    expect([critical.label, critical.sublabel]).toEqual(["NFS2ROOT", "CVE-2026-99362"]);
+    const t2s = addVulnerability(game, { severity: "Critical", pos: FAR_CORNER, vel: { x: 0, y: 0 }, origin: "Terminal2Shell" });
+    expect([t2s.label, t2s.sublabel]).toEqual(["Terminal2Shell", "CVSS 11.0"]);
+  });
+
+  test("a Follow-up shows its related CVE when Red Hat rates it at the Follow-up's Severity", () => {
+    const game = arena();
+    const important = addVulnerability(game, { severity: "Important", pos: FAR_CORNER, origin: "React2Shell" });
+    const moderate = addVulnerability(game, { severity: "Moderate", pos: FAR_CORNER, origin: "React2Shell" });
+    expect([important.label, moderate.label]).toEqual(["CVE-2025-55184", "CVE-2025-55183"]);
+  });
+
+  test("a Follow-up without a matching related CVE is marked as descending from its Critical", () => {
+    const game = arena();
+    const critical = addVulnerability(game, { severity: "Critical", pos: FAR_CORNER, vel: { x: 0, y: 0 }, origin: "NFS2ROOT" });
     aimErratumAt(game, critical.pos);
     run(game, {}, 0.2);
-    expect(game.vulnerabilities.map((v) => v.label)).toEqual([null, null]);
+    expect(game.vulnerabilities.map((v) => [v.label, v.sublabel])).toEqual([
+      ["↳ NFS2ROOT", null],
+      ["↳ NFS2ROOT", null],
+    ]);
   });
 
   test("Terminal2Shell's Follow-ups are labelled with a prompt character", () => {

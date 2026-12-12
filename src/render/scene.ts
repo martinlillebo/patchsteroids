@@ -1,4 +1,4 @@
-import { friday as fridayText, terminal2Shell, text, type Severity } from "../content.ts";
+import { friday as fridayText, text, type Severity } from "../content.ts";
 import { ESCALATION_RADIUS, FRIDAY_RADIUS, SATELLITE_RADIUS, VULNERABILITY_RADIUS, type Game } from "../game/game.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
 import { glowText, strokeGlow } from "./glow.ts";
@@ -58,7 +58,7 @@ export class Renderer {
     this.background = bg;
 
     this.sprites = {
-      erratum: bakeDot(colours.errata, 3.2, 7, scale),
+      erratumHead: bakeDot(colours.errata, 2.4, 5, scale),
       escalation: bakeDot(colours.friday, 2.2, 6, scale),
       Critical: bakeDot(severityColours.Critical, 1.6, 4, scale),
       Important: bakeDot(severityColours.Important, 1.6, 4, scale),
@@ -109,17 +109,19 @@ export class Renderer {
       if (!v.label) continue;
       const colour = severityColours[v.severity];
       const r = VULNERABILITY_RADIUS[v.severity];
-      wrapped(v.pos.x, v.pos.y, r, (x, y) => {
+      // Follow-up names are too wide for their outlines, so they hang underneath.
+      wrapped(v.pos.x, v.pos.y, r + 60, (x, y) => {
         if (v.severity === "Critical") {
           ctx.font = `600 ${v.terminal ? 12.5 : 15}px ${FONT}`;
-          glowText(ctx, v.label!, x, y - (v.terminal ? 9 : 0), colour);
-          if (v.terminal) {
-            ctx.font = `500 13px ${FONT}`;
-            glowText(ctx, terminal2Shell.cvss, x, y + 10, colour, 0.85);
-          }
-        } else {
+          glowText(ctx, v.label!, x, y - 9, colour);
+          ctx.font = `500 ${v.terminal ? 13 : 11}px ${FONT}`;
+          if (v.sublabel) glowText(ctx, v.sublabel, x, y + 10, colour, 0.85);
+        } else if (v.terminal) {
           ctx.font = `700 ${Math.round(r * 0.8)}px ${FONT}`;
           glowText(ctx, v.label!, x, y + 1, colour);
+        } else {
+          ctx.font = `500 ${v.severity === "Important" ? 12 : 11}px ${FONT}`;
+          glowText(ctx, v.label!, x, y + r + 12, colour, 0.9);
         }
       });
     }
@@ -153,6 +155,12 @@ export class Renderer {
       wrapped(e.pos.x, e.pos.y, ESCALATION_RADIUS + 2, (x, y) => envelopePath(path, x, y));
     }
     strokeGlow(ctx, path, colours.friday);
+    ctx.font = `500 ${12 * this.view.ui}px ${FONT}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (const e of game.escalations) {
+      wrapped(e.pos.x, e.pos.y, 260, (x, y) => glowText(ctx, e.question, x + 15, y + 1, colours.friday, 0.9));
+    }
     if (friday) {
       ctx.font = `500 13px ${FONT}`;
       ctx.textAlign = "center";
@@ -163,10 +171,26 @@ export class Renderer {
   }
 
   private drawErrata(game: Game): void {
+    for (const e of game.errata) {
+      const course = Math.atan2(e.vel.y, e.vel.x);
+      wrapped(e.pos.x, e.pos.y, 60, (x, y) => this.drawErratum(x, y, course));
+    }
+  }
+
+  /** An Erratum is the word itself, trailing its course, with a bright head where it hits. */
+  drawErratum(x: number, y: number, course: number): void {
     const ctx = this.view.ctx;
+    // Keep the word upright: when flying leftward, flip it and anchor it at the other end.
+    const flipped = Math.abs(course) > Math.PI / 2;
     ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(flipped ? course + Math.PI : course);
+    ctx.font = `600 12px ${FONT}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = flipped ? "left" : "right";
+    glowText(ctx, text.erratum, flipped ? 5 : -5, 0, colours.errata);
     ctx.globalCompositeOperation = "lighter";
-    for (const e of game.errata) drawSprite(ctx, this.sprites.erratum!, e.pos.x, e.pos.y);
+    drawSprite(ctx, this.sprites.erratumHead!, 0, 0);
     ctx.restore();
   }
 
