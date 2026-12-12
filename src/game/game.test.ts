@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { addVulnerability, createGame, step, VULNERABILITY_RADIUS, type Game, type Input } from "./game.ts";
-import { friday, roster } from "../content.ts";
+import { classics, friday, roster } from "../content.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
 const IDLE: Input = { turn: 0, targetHeading: null, thrust: false, fire: false };
@@ -252,7 +252,7 @@ describe("Waves", () => {
       const game = createGame({ seed });
       for (let wave = 0; wave < 7; wave++) {
         run(game, {}, 2.1);
-        const names = game.vulnerabilities.filter((v) => !v.terminal).map((v) => v.origin);
+        const names = game.vulnerabilities.filter((v) => roster.some((r) => r.name === v.origin)).map((v) => v.origin);
         const distinct = new Set(names).size;
         expect(distinct).toBe(Math.min(names.length, roster.length));
         game.vulnerabilities = [];
@@ -278,6 +278,37 @@ describe("Terminal2Shell", () => {
     }
     expect(terminals / criticals).toBeGreaterThan(1 / 25);
     expect(terminals / criticals).toBeLessThan(1 / 10);
+  });
+});
+
+describe("Classics", () => {
+  const classicNames = classics.map((c) => c.name);
+
+  test("replace about 1 in 12 Critical spawns, at most once per Wave", () => {
+    let criticals = 0;
+    let classicCount = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const game = createGame({ seed });
+      for (let wave = 0; wave < 8; wave++) {
+        run(game, {}, 2.1);
+        const inWave = game.vulnerabilities.filter((v) => classicNames.includes(v.origin)).length;
+        expect(inWave).toBeLessThanOrEqual(1);
+        criticals += game.vulnerabilities.length;
+        classicCount += inWave;
+        game.vulnerabilities = [];
+      }
+    }
+    expect(classicCount / criticals).toBeGreaterThan(1 / 20);
+    expect(classicCount / criticals).toBeLessThan(1 / 8);
+  });
+
+  test("Shellshock's Follow-ups carry its incomplete-fix CVE, as Red Hat rates it", () => {
+    const game = arena();
+    const shellshock = addVulnerability(game, { severity: "Critical", pos: FAR_CORNER, vel: { x: 0, y: 0 }, origin: "Shellshock" });
+    expect([shellshock.label, shellshock.sublabel]).toEqual(["Shellshock", "CVE-2014-6271"]);
+    aimErratumAt(game, shellshock.pos);
+    run(game, {}, 0.2);
+    expect(game.vulnerabilities.map((v) => v.label)).toEqual(["CVE-2014-7169", "CVE-2014-7169"]);
   });
 });
 
@@ -383,7 +414,7 @@ describe("Friday 9.9", () => {
     const game = arena();
     game.escalations.push({ pos: { ...game.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0, question: "Can you confirm by EOD?" });
     step(game, IDLE);
-    expect(game.bootLog.map((l) => l.text)).toEqual(['Satellite compromised by "Can you confirm by EOD?"']);
+    expect(game.bootLog.map((l) => l.text)).toEqual(['Infrastructure compromised by "Can you confirm by EOD?"']);
   });
 
   test("one Erratum destroys it for 990 points and a weekend message", () => {
@@ -470,17 +501,17 @@ describe("Boot log", () => {
     const byVulnerability = arena();
     addVulnerability(byVulnerability, { severity: "Moderate", pos: byVulnerability.satellite!.pos, vel: { x: 0, y: 0 }, origin: "ruby2shell" });
     step(byVulnerability, IDLE);
-    expect(lines(byVulnerability)).toEqual(["FAILED Satellite compromised by ruby2shell"]);
+    expect(lines(byVulnerability)).toEqual(["FAILED Infrastructure compromised by ruby2shell"]);
 
     const byEscalation = arena();
     byEscalation.escalations.push({ pos: { ...byEscalation.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0, question: "Are we affected?" });
     step(byEscalation, IDLE);
-    expect(lines(byEscalation)).toEqual(['FAILED Satellite compromised by "Are we affected?"']);
+    expect(lines(byEscalation)).toEqual(['FAILED Infrastructure compromised by "Are we affected?"']);
 
     const byFriday = arena();
     byFriday.friday = { pos: { ...byFriday.satellite!.pos }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
     step(byFriday, IDLE);
-    expect(lines(byFriday)).toEqual(["FAILED Satellite compromised by Friday 9.9"]);
+    expect(lines(byFriday)).toEqual(["FAILED Infrastructure compromised by Friday 9.9"]);
   });
 
   test("shows the last 4 lines, each fading after about 4 seconds", () => {

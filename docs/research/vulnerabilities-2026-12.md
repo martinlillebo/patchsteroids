@@ -68,6 +68,8 @@ Red Hat's own incidents are never used as material:
 
 ## Classics
 
+Shellshock and the xz backdoor are in the game as rare Criticals. Their ratings were checked against Red Hat on 2026-12-12; CVE-2014-6277 and CVE-2014-6278 have no Red Hat rating.
+
 | Name | CVE | Red Hat rating |
 |---|---|---|
 | Heartbleed | CVE-2014-0160 | Important |

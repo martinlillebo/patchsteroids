@@ -81,6 +81,29 @@ export const roster: readonly RosterEntry[] = [
   },
 ];
 
+/** Famous older Criticals, sent in rarely in place of a roster entry. */
+export const classics: readonly RosterEntry[] = [
+  {
+    name: "Shellshock",
+    cve: "CVE-2014-6271",
+    redHatUrl: cveUrl("CVE-2014-6271"),
+    related: [
+      // The incomplete first fix, fittingly.
+      { cve: "CVE-2014-7169", severity: "Important", redHatUrl: cveUrl("CVE-2014-7169") },
+      { cve: "CVE-2014-7186", severity: "Moderate", redHatUrl: cveUrl("CVE-2014-7186") },
+      { cve: "CVE-2014-7187", severity: "Moderate", redHatUrl: cveUrl("CVE-2014-7187") },
+    ],
+    checked: "2026-12-12",
+  },
+  {
+    name: "xz backdoor",
+    cve: "CVE-2024-3094",
+    redHatUrl: cveUrl("CVE-2024-3094"),
+    related: [],
+    checked: "2026-12-12",
+  },
+];
+
 /** Satire from terminal2shell.com; not a real CVE. */
 export const terminal2Shell = {
   name: "Terminal2Shell",
@@ -141,6 +164,6 @@ export const text = {
   /** Labels a Follow-up with no related CVE at its Severity. */
   followUpLabel: (origin: string) => `↳ ${origin}`,
   patchedFriday: `Patched ${friday.name}`,
-  compromisedBy: (what: string) => `Satellite compromised by ${what}`,
+  compromisedBy: (what: string) => `Infrastructure compromised by ${what}`,
   quoted: (question: string) => `"${question}"`,
 } as const;

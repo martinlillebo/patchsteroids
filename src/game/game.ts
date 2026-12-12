@@ -1,4 +1,4 @@
-import { friday as fridayText, roster, terminal2Shell, text, type RosterEntry, type Severity } from "../content.ts";
+import { classics, friday as fridayText, roster, terminal2Shell, text, type RosterEntry, type Severity } from "../content.ts";
 import { nextRandom } from "./random.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
@@ -29,6 +29,7 @@ const WAVE_CAP = 10;
 const WAVE_DELAY = 2;
 const SPAWN_SAFE_DISTANCE = 260;
 const TERMINAL2SHELL_CHANCE = 1 / 15;
+const CLASSIC_CHANCE = 1 / 12;
 const FRIDAY_INTERVAL = 30;
 const FRIDAY_RUSH_INTERVAL = 15;
 const FRIDAY_JITTER = 0.15;
@@ -205,7 +206,7 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
   const origin = spec.origin ?? pick(game, roster).name;
   const terminal = origin === terminal2Shell.name;
   const isCritical = spec.severity === "Critical";
-  const entry = roster.find((r) => r.name === origin);
+  const entry = [...roster, ...classics].find((r) => r.name === origin);
   const cve = isCritical ? (entry?.cve ?? null) : relatedCve(game, entry, spec.severity);
   const points = 11;
   const shape = Array.from({ length: points }, () => 0.78 + random(game) * 0.3);
@@ -236,12 +237,19 @@ function sendWaves(game: Game, events: GameEvent[]): void {
   events.push({ type: "waveStarted", wave: game.wave });
   const count = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
   let terminalSent = false;
+  let classicSent = false;
   let names: string[] = [];
   for (let i = 0; i < count; i++) {
     const terminal: boolean = !terminalSent && random(game) < TERMINAL2SHELL_CHANCE;
     terminalSent ||= terminal;
+    const classic: boolean = !terminal && !classicSent && random(game) < CLASSIC_CHANCE;
+    classicSent ||= classic;
     if (names.length === 0) names = roster.map((r) => r.name);
-    const origin = terminal ? terminal2Shell.name : names.splice(Math.floor(random(game) * names.length), 1)[0];
+    const origin = terminal
+      ? terminal2Shell.name
+      : classic
+        ? pick(game, classics).name
+        : names.splice(Math.floor(random(game) * names.length), 1)[0];
     addVulnerability(game, { severity: "Critical", pos: edgePosition(game), origin });
   }
 }

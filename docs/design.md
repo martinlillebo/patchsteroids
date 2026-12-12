@@ -89,6 +89,17 @@ Real entries are among the most famous vulnerabilities of the past year, all rat
 - Before an entry ships, confirm every CVE's rating with Red Hat's security data (`https://access.redhat.com/hydra/rest/securitydata/cve/<CVE>.json`, field `threat_severity`) and store the Red Hat link in the content file.
 - A related CVE labels a Follow-up's Boot log line only when its Red Hat rating equals the Follow-up's Severity.
 
+### Classics
+
+Famous older Criticals, rare: about 1 in 12 Critical spawns, at most one per Wave, in place of a roster entry.
+
+| Name | CVE shown in the Boot log | Related CVEs for Follow-ups | Checked |
+|---|---|---|---|
+| Shellshock | CVE-2014-6271 | Important: CVE-2014-7169 (the incomplete first fix); Moderate: CVE-2014-7186, CVE-2014-7187 | ✓ 2026-12-12 |
+| xz backdoor | CVE-2024-3094 | | ✓ 2026-12-12 |
+
+CVE-2014-6277 and CVE-2014-6278 have no Red Hat rating, so they are left out. The other classics in the research doc are Important, not Critical.
+
 ### Terminal2Shell
 
 - Satire from [terminal2shell.com](https://terminal2shell.com) (November 2026): a "vulnerability" where opening a terminal gives you a shell.
@@ -105,8 +116,8 @@ Shows the last few lines, each fading after a few seconds:
 [  OK  ] Patched CVE-2025-55184 (React2Shell)
 [  OK  ] Patched follow-up to NFS2ROOT
 [  OK  ] Patched Friday 9.9
-[FAILED] Satellite compromised by ruby2shell
-[FAILED] Satellite compromised by "Are we affected?"
+[FAILED] Infrastructure compromised by ruby2shell
+[FAILED] Infrastructure compromised by "Are we affected?"
 ```
 
 The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up without one, the Friday 9.9, a loss to a Vulnerability, and a loss to an Escalation, which quotes that Escalation's question.
