@@ -1,11 +1,11 @@
 import type { Severity } from "../content.ts";
 import type { Game } from "../game/game.ts";
+import { loadMuted, saveMuted } from "../storage.ts";
 import { heartbeatInterval, hitsToClear } from "./heartbeat.ts";
 
 // All sounds are synthesised with Web Audio: no asset files, in the spirit of the 1979 original.
 
 const VOLUME = 0.55;
-const MUTED_KEY = "patchsteroids.muted";
 
 const BANG: Record<Severity, { seconds: number; from: number; to: number; gain: number }> = {
   Critical: { seconds: 0.6, from: 800, to: 90, gain: 0.55 },
@@ -35,11 +35,7 @@ export class Sound {
 
   toggleMute(): void {
     this.muted = !this.muted;
-    try {
-      localStorage.setItem(MUTED_KEY, this.muted ? "1" : "0");
-    } catch {
-      // Storage can be unavailable in private browsing; the choice then lasts for the session.
-    }
+    saveMuted(this.muted);
     if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : VOLUME, this.ctx.currentTime, 0.02);
   }
 
@@ -162,12 +158,4 @@ function envelope(ctx: AudioContext, t: number, seconds: number, gain: number): 
   env.gain.exponentialRampToValueAtTime(gain, t + 0.005);
   env.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
   return env;
-}
-
-function loadMuted(): boolean {
-  try {
-    return localStorage.getItem(MUTED_KEY) === "1";
-  } catch {
-    return false;
-  }
 }

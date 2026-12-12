@@ -9,9 +9,9 @@ import {
   capsulePath,
   envelopePath,
   flamePath,
+  fridayPath,
   pauseIconPath,
   satellitePath,
-  saucerPath,
   speakerPath,
   vulnerabilityPath,
 } from "./shapes.ts";
@@ -211,7 +211,7 @@ export class Renderer {
     const path = new Path2D();
     const friday = game.friday;
     if (friday) {
-      wrapped(friday.pos.x, friday.pos.y, FRIDAY_RADIUS + 4, (x, y) => saucerPath(path, x, y));
+      wrapped(friday.pos.x, friday.pos.y, FRIDAY_RADIUS + 4, (x, y) => fridayPath(path, x, y));
     }
     for (const e of game.escalations) {
       wrapped(e.pos.x, e.pos.y, ESCALATION_RADIUS + 2, (x, y) => envelopePath(path, x, y));
@@ -299,7 +299,7 @@ export class Renderer {
     ctx.font = `600 32px ${FONT}`;
     glowText(ctx, text.hudScore(game.score), 32, 52, colours.text);
     ctx.font = `400 15px ${FONT}`;
-    glowText(ctx, text.hudBest(Math.max(best, game.score)), 34, 76, colours.dim);
+    glowText(ctx, text.best(Math.max(best, game.score)), 34, 76, colours.dim);
 
     const icons = new Path2D();
     const shown = Math.min(game.capsules, 10);

@@ -7,7 +7,6 @@ export interface View {
   scale: number;
   /** CSS pixels per world unit, for mapping pointer positions. */
   cssScale: number;
-  dpr: number;
   /** Enlarges HUD and small text on small screens so it stays readable. */
   ui: number;
 }
@@ -19,7 +18,7 @@ const READABLE_SCALE = 0.75;
 /** Fits a 16:9 play area into the window, with black bars where the shapes differ. */
 export function createView(canvas: HTMLCanvasElement, onResize: (view: View) => void): View {
   const ctx = canvas.getContext("2d", { alpha: false })!;
-  const view: View = { canvas, ctx, scale: 1, cssScale: 1, dpr: 1, ui: 1 };
+  const view: View = { canvas, ctx, scale: 1, cssScale: 1, ui: 1 };
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -30,7 +29,6 @@ export function createView(canvas: HTMLCanvasElement, onResize: (view: View) => 
     canvas.style.height = `${cssHeight}px`;
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
-    view.dpr = dpr;
     view.cssScale = cssWidth / WORLD_WIDTH;
     view.scale = canvas.width / WORLD_WIDTH;
     view.ui = Math.min(Math.max(READABLE_SCALE / view.cssScale, 1), 1.6);

@@ -4,7 +4,7 @@ A minimalistic, pun-driven Asteroids-style browser game: your Red Hat Satellite,
 
 ## Play
 
-- **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause.
+- **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause, M to toggle sound.
 - **Touch (landscape):** left thumb steers and thrusts, right thumb fires.
 
 ## Develop

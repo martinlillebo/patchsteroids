@@ -184,8 +184,8 @@ export function vulnerabilityPath(
   polyline(path, x, y, angle, points, true);
 }
 
-/** The classic flying-saucer outline. */
-export function saucerPath(path: Path2D, x: number, y: number): void {
+/** The Friday 9.9: a classic flying-saucer outline. */
+export function fridayPath(path: Path2D, x: number, y: number): void {
   polyline(
     path,
     x,

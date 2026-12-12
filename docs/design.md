@@ -34,12 +34,12 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 
 ### Waves
 
-- Each Wave sends in Criticals just inside the screen edges, fully visible, so none is shot before the player can see it. The next Wave starts once the screen is clear, with more Criticals up to a cap.
+- Each Wave sends in Criticals just inside the screen edges, fully visible, so none is shot before the player can see it. The next Wave starts once the screen is clear, with more Criticals up to a cap. A Wave repeats no roster name until every name is on screen, no Critical starts close to the Satellite, and no Wave starts after game over.
 - Each Wave opens with a large "ROUND n" banner above the centre that fades after about 2 seconds. Waves have no names.
 
 ### Friday 9.9
 
-- Drawn as a magenta flying-saucer outline labelled `CVSS 9.9 · Fri 16:59`. It crosses the screen, fires Escalations at the Satellite, and leaves. Each Escalation is an email with a worried question written beside it: "Are we affected?" (most often), "Is there a patch yet?", "Can you confirm by EOD?" and others in the content file.
+- Drawn as a magenta flying-saucer outline labelled `CVSS 9.9 · Fri 16:59`. It crosses the screen, drifting up and down and wrapping top to bottom (not left to right), fires Escalations only while on screen, and leaves. None appears after game over. Each Escalation is an email with a worried question written beside it: "Are we affected?" (most often), "Is there a patch yet?", "Can you confirm by EOD?" and others in the content file.
 - Its aim improves as the score rises.
 - It appears about every 30 seconds, and twice as often when the player's local clock says Friday after 16:00.
 - One Erratum destroys it: 990 points and a floating "Patched. Enjoy the rest of the weekend."
@@ -58,14 +58,14 @@ Smaller pays more, as in the 1979 original: it rewards cleaning up the fast Foll
 
 ### Pause
 
-The game pauses when the tab or app loses focus, on P or Esc, and via a pause button on touch screens. The pause screen shows `systemctl suspend`.
+The game pauses when the tab or app loses focus, on P or Esc, and via a pause button on touch screens. The pause screen shows `systemctl suspend`, with a small "P, Esc or tap to resume" hint.
 
 ### Audio
 
 - Synthesised in code with the Web Audio API, in the spirit of the 1979 original: no asset files.
 - Effects: an Erratum fired, a Vulnerability patched (a noise burst, deeper for higher Severity), the Satellite lost, the Friday 9.9 patched, and a new Capsule.
 - A heartbeat of two alternating low notes during a Wave, quickening from about one beat a second as the Erratum hits left to clear it run out. Silent between Waves.
-- M toggles sound, as does a speaker icon at the top of every screen, which shows the state. The choice is kept in the browser. Sound starts with the first key press or tap, as browsers require.
+- M toggles sound, as does a speaker icon at the top of every screen except the rotate hint, which shows the state. The choice is kept in the browser. Sound starts with the first key press or tap, as browsers require.
 - Not in v1: music, thrust rumble, a Friday 9.9 siren, joke sounds.
 
 ## Content
@@ -133,10 +133,12 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
   ```
   Kernel panic - not syncing: Out of Capsules
   ---[ end Kernel panic - not syncing: Out of Capsules ]---
+  uptime 3m12s · 47 Vulnerabilities patched · 2 Friday 9.9s
   score 4210 · best 13370
   Press Space or tap to reboot
   ```
 
+- Space or a tap reboots only after about a second, so fire held through the final loss doesn't skip the game-over screen.
 - Portrait on touch devices: "Rotate your phone".
 
 ## Screens
@@ -153,7 +155,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 - Glow follows [ADR 0001](adr/0001-glow-without-blur-filters.md). Each hit gives a small burst of sparks. No screen shake and no flashes.
 - Shapes:
   - Satellite: a body with two solar panels and a dish on the nose showing its heading.
-  - Capsule icons: small cone-shaped space capsules.
+  - Capsule icons: small cone-shaped space capsules; past 10, a "+n" count.
   - Vulnerabilities: lumpy outlines, labelled as under [Vulnerabilities](#vulnerabilities).
   - Friday 9.9: a classic flying-saucer outline.
   - Escalations: small envelopes with their question beside them.

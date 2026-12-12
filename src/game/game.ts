@@ -21,7 +21,7 @@ const RESPAWN_DELAY = 1.5;
 const RESPAWN_CLEARANCE = WORLD_HEIGHT / 5;
 const FIRE_INTERVAL = 0.16 / 1.3;
 const MAX_ERRATA = 5;
-const ERRATUM_SPEED = 950;
+export const ERRATUM_SPEED = 950;
 const ERRATUM_RANGE = WORLD_WIDTH;
 
 export const VULNERABILITY_RADIUS: Record<Severity, number> = { Critical: 64, Important: 41, Moderate: 22 };
@@ -36,7 +36,10 @@ const WAVE_GROWTH = 1;
 const WAVE_CAP = 10;
 const WAVE_DELAY = 2;
 const SPAWN_SAFE_DISTANCE = 260;
-/** How far past its own radius a new Critical may sit from the edge. */
+/** Range of a Vulnerability's lumpy outline, as multiples of its radius. */
+const OUTLINE_MIN = 0.78;
+const OUTLINE_MAX = 1.08;
+/** How far past its outline a new Critical may sit from the edge. */
 const EDGE_SPREAD = 40;
 const TERMINAL2SHELL_CHANCE = 1 / 15;
 const CLASSIC_CHANCE = 1 / 12;
@@ -228,7 +231,7 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
   const entry = [...roster, ...classics].find((r) => r.name === origin);
   const cve = isCritical ? (entry?.cve ?? null) : relatedCve(game, entry, spec.severity);
   const points = 11;
-  const shape = Array.from({ length: points }, () => 0.78 + random(game) * 0.3);
+  const shape = Array.from({ length: points }, () => OUTLINE_MIN + random(game) * (OUTLINE_MAX - OUTLINE_MIN));
   const v: Vulnerability = {
     id: game.nextId++,
     severity: spec.severity,
@@ -248,7 +251,7 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
 }
 
 function sendWaves(game: Game, events: GameEvent[]): void {
-  if (!game.autoWaves || game.vulnerabilities.length > 0) return;
+  if (!game.autoWaves || game.over || game.vulnerabilities.length > 0) return;
   game.nextWaveIn -= DT;
   if (game.nextWaveIn > 0) return;
   game.wave += 1;
@@ -343,7 +346,7 @@ function moveEscalations(game: Game): void {
 function edgePosition(game: Game): Vec {
   let pos: Vec = { x: 0, y: 0 };
   for (let attempt = 0; attempt < 10; attempt++) {
-    const inset = VULNERABILITY_RADIUS.Critical + random(game) * EDGE_SPREAD;
+    const inset = VULNERABILITY_RADIUS.Critical * OUTLINE_MAX + random(game) * EDGE_SPREAD;
     const side = Math.floor(random(game) * 4);
     const along = random(game);
     const x = inset + along * (WORLD_WIDTH - 2 * inset);
@@ -490,7 +493,7 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
   const vulnerability = game.vulnerabilities.find(
     (v) => distance(v.pos, sat.pos) < VULNERABILITY_RADIUS[v.severity] + SATELLITE_HIT_RADIUS,
   );
-  const friday = game.friday && plainDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
+  const friday = game.friday && fridayDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
   const escalation = game.escalations.find((e) => distance(e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS);
   if (escalation) game.escalations.splice(game.escalations.indexOf(escalation), 1);
   const cause = vulnerability
@@ -509,7 +512,7 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
 function hitFriday(game: Game, events: GameEvent[]): void {
   const friday = game.friday;
   if (!friday) return;
-  const erratum = game.errata.find((e) => plainDistance(e.pos, friday.pos) < FRIDAY_RADIUS);
+  const erratum = game.errata.find((e) => fridayDistance(e.pos, friday.pos) < FRIDAY_RADIUS);
   if (!erratum) return;
   game.errata.splice(game.errata.indexOf(erratum), 1);
   game.friday = null;
@@ -598,8 +601,9 @@ function ageMessages(game: Game): void {
   game.messages = game.messages.filter((m) => m.age < m.ttl);
 }
 
-function plainDistance(a: Vec, b: Vec): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+/** The Friday 9.9 wraps top to bottom but not left to right, as it crosses the screen and leaves. */
+function fridayDistance(a: Vec, b: Vec): number {
+  return Math.hypot(a.x - b.x, minImage(a.y - b.y, WORLD_HEIGHT));
 }
 
 /** Distance across the wrapped screen edges. */

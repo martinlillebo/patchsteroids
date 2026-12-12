@@ -1,5 +1,5 @@
 import { roster, text } from "../content.ts";
-import { VULNERABILITY_RADIUS, type Game } from "../game/game.ts";
+import { ERRATUM_SPEED, VULNERABILITY_RADIUS, type Game } from "../game/game.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
 import { glowText, strokeGlow } from "./glow.ts";
 import { colours, FONT, severityColours } from "./palette.ts";
@@ -10,7 +10,6 @@ import { drawSprite } from "./sprites.ts";
 const SAT = { x: 470, y: 470 };
 const CYCLE = 5;
 const CRITICAL_SPEED = 210;
-const ERRATUM_SPEED = 950;
 const FIRE_AT = 2;
 
 interface Star {

@@ -68,6 +68,15 @@ describe("Satellite and Capsules", () => {
     expect(speedAfter).toBeGreaterThan(speedAtRelease / 2);
   });
 
+  test("thrust has a top speed", () => {
+    const game = arena();
+    run(game, { thrust: true }, 5);
+    const sat = game.satellite!;
+    const after5 = Math.hypot(sat.vel.x, sat.vel.y);
+    run(game, { thrust: true }, 5);
+    expect(Math.hypot(sat.vel.x, sat.vel.y)).toBeCloseTo(after5, 3);
+  });
+
   test("the Satellite wraps around the screen edges", () => {
     const game = arena();
     const sat = game.satellite!;
@@ -111,6 +120,21 @@ describe("Satellite and Capsules", () => {
     run(game, {}, 2);
     expect(game.satellite).not.toBeNull();
     expect(game.notice).toBeNull();
+  });
+
+  test("after game over, no new Wave or Friday 9.9 arrives", () => {
+    const game = createGame({ seed: 3, clock: () => new Date(2026, 11, 11, 17) });
+    step(game, IDLE);
+    game.capsules = 0;
+    game.vulnerabilities = [];
+    game.friday = { pos: { ...game.satellite!.pos }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
+    run(game, {}, 2);
+    game.friday = null;
+    expect(game.over).toBe(true);
+    const events = run(game, {}, 60);
+    expect(events.filter((e) => e.type === "waveStarted")).toHaveLength(0);
+    expect(game.vulnerabilities).toHaveLength(0);
+    expect(game.friday).toBeNull();
   });
 
   test("losing the Satellite with no Capsules left ends the game", () => {
@@ -258,7 +282,8 @@ describe("Waves", () => {
       for (const v of game.vulnerabilities) {
         expect(v.severity).toBe("Critical");
         const edgeGap = Math.min(v.pos.x, WORLD_WIDTH - v.pos.x, v.pos.y, WORLD_HEIGHT - v.pos.y);
-        expect(edgeGap).toBeGreaterThanOrEqual(VULNERABILITY_RADIUS.Critical);
+        // Its lumpy outline reaches up to 1.08 × its radius.
+        expect(edgeGap).toBeGreaterThanOrEqual(VULNERABILITY_RADIUS.Critical * 1.08);
         expect(edgeGap).toBeLessThan(VULNERABILITY_RADIUS.Critical + 60);
       }
     }
@@ -272,6 +297,17 @@ describe("Waves", () => {
       game.vulnerabilities = [];
     }
     expect(started).toEqual([1, 2, 3]);
+  });
+
+  test("no Critical starts close to the Satellite", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const game = createGame({ seed });
+      game.satellite!.pos = { x: 800, y: 90 };
+      step(game, IDLE);
+      for (const v of game.vulnerabilities) {
+        expect(Math.hypot(v.pos.x - 800, v.pos.y - 90)).toBeGreaterThan(VULNERABILITY_RADIUS.Critical * 3);
+      }
+    }
   });
 
   test("once the screen is clear, the next Wave sends one more Critical, up to 10", () => {
@@ -465,6 +501,30 @@ describe("Friday 9.9", () => {
     expect(game.bootLog.map((l) => l.text)).toEqual(['Infrastructure compromised by "Can you confirm by EOD?"']);
   });
 
+  test("an Escalation fades after travelling about half a screen width", () => {
+    const game = arena();
+    const e = { pos: { x: 100, y: 100 }, vel: { x: 280, y: 0 }, travelled: 0, question: "Quick call?" };
+    game.escalations.push(e);
+    let ticks = 0;
+    while (game.escalations.includes(e) && ticks < 600) {
+      step(game, IDLE);
+      ticks++;
+    }
+    const distance = (ticks / 60) * 280;
+    expect(distance).toBeGreaterThan(WORLD_WIDTH * 0.4);
+    expect(distance).toBeLessThan(WORLD_WIDTH * 0.6);
+  });
+
+  test("it only fires while on screen", () => {
+    const game = fridayArena();
+    Object.assign(game.friday!, { pos: { x: -29, y: 450 }, vel: { x: 30, y: 0 }, turnIn: 99, fireIn: 0 });
+    run(game, {}, 0.9);
+    expect(game.friday!.pos.x).toBeLessThan(0);
+    expect(game.escalations).toHaveLength(0);
+    run(game, {}, 0.2);
+    expect(game.escalations).toHaveLength(1);
+  });
+
   test("one Erratum destroys it for 990 points and a weekend message", () => {
     const game = fridayArena();
     game.friday!.pos = { x: 300, y: 200 };
@@ -482,6 +542,28 @@ describe("Friday 9.9", () => {
     game.friday!.pos = { ...game.satellite!.pos };
     step(game, IDLE);
     expect(game.satellite).toBeNull();
+  });
+
+  test("it wraps top to bottom, and hits still count across that edge", () => {
+    const hitByErratum = fridayArena();
+    Object.assign(hitByErratum.friday!, { pos: { x: 400, y: 3 }, vel: { x: 0, y: 0 }, turnIn: 99, fireIn: 99 });
+    hitByErratum.errata.push({ pos: { x: 400, y: WORLD_HEIGHT - 60 }, vel: { x: 0, y: 950 }, travelled: 0 });
+    run(hitByErratum, {}, 0.1);
+    expect(hitByErratum.friday).toBeNull();
+
+    const touching = fridayArena();
+    Object.assign(touching.friday!, { pos: { x: 400, y: 3 }, vel: { x: 0, y: 0 }, turnIn: 99, fireIn: 99 });
+    touching.satellite!.pos = { x: 400, y: WORLD_HEIGHT - 10 };
+    step(touching, IDLE);
+    expect(touching.satellite).toBeNull();
+  });
+
+  test("it does not wrap left to right: off one side, it cannot hit anything on the other", () => {
+    const game = fridayArena();
+    Object.assign(game.friday!, { pos: { x: -20, y: 450 }, vel: { x: 0, y: 0 }, turnIn: 99, fireIn: 99 });
+    game.satellite!.pos = { x: WORLD_WIDTH - 10, y: 450 };
+    step(game, IDLE);
+    expect(game.satellite).not.toBeNull();
   });
 
   test("touching an Escalation destroys the Satellite", () => {
@@ -516,6 +598,26 @@ describe("Friday 9.9", () => {
     expect(game.friday).not.toBeNull();
     expect(game.escalations).toHaveLength(1);
     expect(game.escalations[0]!.pos.x).toBeGreaterThan(450);
+  });
+});
+
+describe("Events for sparks and sound", () => {
+  test("patching a Vulnerability, patching the Friday 9.9 and losing the Satellite are reported where they happen", () => {
+    const game = arena();
+    const v = addVulnerability(game, { severity: "Important", pos: FAR_CORNER, vel: { x: 0, y: 0 } });
+    aimErratumAt(game, v.pos);
+    game.friday = { pos: { x: 300, y: 600 }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
+    aimErratumAt(game, game.friday.pos);
+    const sat = { ...game.satellite!.pos };
+    game.escalations.push({ pos: { ...sat }, vel: { x: 0, y: 0 }, travelled: 0, question: "Quick call?" });
+    const events = run(game, {}, 0.2);
+    expect(events).toEqual(
+      expect.arrayContaining([
+        { type: "patched", severity: "Important", pos: { x: 100, y: 100 } },
+        { type: "fridayPatched", pos: { x: 300, y: 600 } },
+        { type: "satelliteLost", pos: sat },
+      ]),
+    );
   });
 });
 
