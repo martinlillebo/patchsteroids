@@ -214,6 +214,38 @@ describe("Scoring", () => {
   });
 });
 
+describe("Game over stats", () => {
+  test("count every patched Vulnerability, Follow-ups included, and every patched Friday 9.9", () => {
+    const game = arena();
+    const critical = addVulnerability(game, { severity: "Critical", pos: FAR_CORNER, vel: { x: 0, y: 0 } });
+    aimErratumAt(game, critical.pos);
+    run(game, {}, 0.2);
+    const followUp = game.vulnerabilities[0]!;
+    followUp.vel = { x: 0, y: 0 };
+    game.vulnerabilities = [followUp];
+    aimErratumAt(game, followUp.pos);
+    run(game, {}, 0.2);
+    game.friday = { pos: { x: 300, y: 600 }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
+    aimErratumAt(game, game.friday.pos);
+    run(game, {}, 0.2);
+    expect(game.stats).toMatchObject({ patched: 2, fridays: 1 });
+  });
+
+  test("uptime runs until the game is over, then stops", () => {
+    const game = arena();
+    run(game, {}, 10);
+    expect(game.stats.seconds).toBeCloseTo(10, 1);
+    game.capsules = 0;
+    addVulnerability(game, { severity: "Critical", pos: { ...game.satellite!.pos }, vel: { x: 0, y: 0 } });
+    run(game, {}, 5);
+    expect(game.over).toBe(true);
+    const atGameOver = game.stats.seconds;
+    run(game, {}, 5);
+    expect(game.stats.seconds).toBe(atGameOver);
+    expect(atGameOver).toBeLessThan(13);
+  });
+});
+
 describe("Waves", () => {
   test("Wave 1 sends in 4 Criticals from the screen edges", () => {
     const game = createGame({ seed: 7 });

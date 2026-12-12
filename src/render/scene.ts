@@ -2,6 +2,7 @@ import { friday as fridayText, text, type Severity } from "../content.ts";
 import { ESCALATION_RADIUS, FRIDAY_RADIUS, SATELLITE_RADIUS, VULNERABILITY_RADIUS, type Game } from "../game/game.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
 import { glowText, strokeGlow } from "./glow.ts";
+import { LabelCache } from "./labels.ts";
 import { colours, FONT, severityColours } from "./palette.ts";
 import { Sparks } from "./particles.ts";
 import { capsulePath, envelopePath, flamePath, pauseIconPath, satellitePath, saucerPath, speakerPath, vulnerabilityPath } from "./shapes.ts";
@@ -35,8 +36,10 @@ export class Renderer {
   private background: HTMLCanvasElement | null = null;
   private time = 0;
   private round: { text: string; age: number } | null = null;
+  private labels: LabelCache;
 
   constructor(readonly view: View) {
+    this.labels = new LabelCache(view.scale);
     this.bake();
   }
 
@@ -63,6 +66,7 @@ export class Renderer {
     }
     b.stroke();
     this.background = bg;
+    this.labels = new LabelCache(scale);
 
     this.sprites = {
       erratumHead: bakeDot(colours.errata, 2.4, 5, scale),
@@ -155,16 +159,13 @@ export class Renderer {
       // Follow-up names are too wide for their outlines, so they hang underneath.
       wrapped(v.pos.x, v.pos.y, r + 60, (x, y) => {
         if (v.severity === "Critical") {
-          ctx.font = `600 ${v.terminal ? 12.5 : 15}px ${FONT}`;
-          glowText(ctx, v.label!, x, y - 9, colour);
-          ctx.font = `500 ${v.terminal ? 13 : 11}px ${FONT}`;
-          if (v.sublabel) glowText(ctx, v.sublabel, x, y + 10, colour, 0.85);
+          this.labels.draw(ctx, v.label!, { weight: 600, size: v.terminal ? 12.5 : 15, colour }, x, y - 9, "center");
+          if (v.sublabel) this.labels.draw(ctx, v.sublabel, { weight: 500, size: v.terminal ? 13 : 11, colour }, x, y + 10, "center", 0.85);
         } else if (v.terminal) {
-          ctx.font = `700 ${Math.round(r * 0.8)}px ${FONT}`;
-          glowText(ctx, v.label!, x, y + 1, colour);
+          this.labels.draw(ctx, v.label!, { weight: 700, size: Math.round(r * 0.8), colour }, x, y + 1, "center");
         } else {
-          ctx.font = `500 ${v.severity === "Important" ? 12 : 11}px ${FONT}`;
-          glowText(ctx, v.label!, x, y + r + 12, colour, 0.9);
+          const size = v.severity === "Important" ? 12 : 11;
+          this.labels.draw(ctx, v.label!, { weight: 500, size, colour }, x, y + r + 12, "center", 0.9);
         }
       });
     }
@@ -198,18 +199,15 @@ export class Renderer {
       wrapped(e.pos.x, e.pos.y, ESCALATION_RADIUS + 2, (x, y) => envelopePath(path, x, y));
     }
     strokeGlow(ctx, path, colours.friday);
-    ctx.font = `500 ${12 * this.view.ui}px ${FONT}`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
+    const question = { weight: 500, size: 12 * this.view.ui, colour: colours.friday };
     for (const e of game.escalations) {
-      wrapped(e.pos.x, e.pos.y, 260, (x, y) => glowText(ctx, e.question, x + 15, y + 1, colours.friday, 0.9));
+      // Write the question on whichever side of the envelope has room.
+      const right = e.pos.x + 15 + this.labels.width(e.question, question) < WORLD_WIDTH - 8;
+      this.labels.draw(ctx, e.question, question, right ? e.pos.x + 15 : e.pos.x - 15, e.pos.y + 1, right ? "left" : "right", 0.9);
     }
     if (friday) {
-      ctx.font = `500 13px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      const y = friday.pos.y < 60 ? friday.pos.y + 36 : friday.pos.y - 24;
-      glowText(ctx, fridayText.label, friday.pos.x, y, colours.friday);
+      const y = friday.pos.y < 60 ? friday.pos.y + 32 : friday.pos.y - 28;
+      this.labels.draw(ctx, fridayText.label, { weight: 500, size: 13, colour: colours.friday }, friday.pos.x, y, "center");
     }
   }
 
@@ -230,10 +228,8 @@ export class Renderer {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(flipped ? course + Math.PI : course);
-    ctx.font = `600 12px ${FONT}`;
-    ctx.textBaseline = "middle";
-    ctx.textAlign = flipped ? "left" : "right";
-    glowText(ctx, text.erratum, flipped ? 5 : -5, 0, colours.errata, alpha);
+    const style = { weight: 600, size: 12, colour: colours.errata };
+    this.labels.draw(ctx, text.erratum, style, flipped ? 5 : -5, 0, flipped ? "left" : "right", alpha);
     ctx.globalCompositeOperation = "lighter";
     drawSprite(ctx, this.sprites.erratumHead!, 0, 0);
     ctx.restore();

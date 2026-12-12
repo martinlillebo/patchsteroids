@@ -148,7 +148,7 @@ function frame(now: number): void {
     if (touch.stick && session.screen === "playing") drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
     if (session.screen === "paused") drawPause(ctx, view.ui);
     if (session.screen === "gameOver") {
-      drawGameOver(ctx, session.game.score, session.best, session.newBest, canReboot());
+      drawGameOver(ctx, session.game, session.best, session.newBest, canReboot());
     }
   }
   r.drawSoundButton(sound.muted);
@@ -160,5 +160,5 @@ document.fonts.load(`32px 'Red Hat Mono'`).finally(() => {
   requestAnimationFrame(frame);
 });
 
-// Exposed for manual testing from the console.
-Object.assign(window, { patchsteroids: { session } });
+// Exposed in development only, for testing from the console.
+if (import.meta.env.DEV) Object.assign(window, { patchsteroids: { session } });

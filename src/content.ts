@@ -149,6 +149,13 @@ export const text = {
   pauseResume: "P, Esc or tap to resume",
   panic: "Kernel panic - not syncing: Out of Capsules",
   panicEnd: "---[ end Kernel panic - not syncing: Out of Capsules ]---",
+  panicStats: (seconds: number, patched: number, fridays: number) => {
+    const whole = Math.floor(seconds);
+    const uptime = `${Math.floor(whole / 60)}m${String(whole % 60).padStart(2, "0")}s`;
+    const vulnerabilities = patched === 1 ? "Vulnerability" : "Vulnerabilities";
+    const fridayCount = fridays === 1 ? friday.name : `${friday.name}s`;
+    return `uptime ${uptime} · ${patched} ${vulnerabilities} patched · ${fridays} ${fridayCount}`;
+  },
   finalScore: (score: number, best: number) => `score ${score} · best ${best}`,
   newBest: "new best",
   reboot: "Press Space or tap to reboot",

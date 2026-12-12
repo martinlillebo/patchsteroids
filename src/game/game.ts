@@ -127,6 +127,13 @@ export interface BootLogLine {
   age: number;
 }
 
+export interface GameStats {
+  patched: number;
+  fridays: number;
+  /** Game time until game over. */
+  seconds: number;
+}
+
 export interface Game {
   rng: number;
   nextId: number;
@@ -148,6 +155,7 @@ export interface Game {
   fridayIn: number;
   escalations: Escalation[];
   bootLog: BootLogLine[];
+  stats: GameStats;
 }
 
 export interface GameOptions {
@@ -188,6 +196,7 @@ export function createGame(options: GameOptions): Game {
     fridayIn: 0,
     escalations: [],
     bootLog: [],
+    stats: { patched: 0, fridays: 0, seconds: 0 },
   };
   game.fridayIn = fridayInterval(game);
   return game;
@@ -366,6 +375,7 @@ function newSatellite(): Satellite {
 
 export function step(game: Game, input: Input): GameEvent[] {
   const events: GameEvent[] = [];
+  if (!game.over) game.stats.seconds += DT;
   ageMessages(game);
   ageBootLog(game);
   promoteCapsule(game, events);
@@ -481,6 +491,7 @@ function hitFriday(game: Game, events: GameEvent[]): void {
   if (!erratum) return;
   game.errata.splice(game.errata.indexOf(erratum), 1);
   game.friday = null;
+  game.stats.fridays += 1;
   log(game, "OK", text.patchedFriday);
   addScore(game, FRIDAY_POINTS, events);
   float(game, text.fridayPatched, "magenta", friday.pos);
@@ -516,6 +527,7 @@ function promoteCapsule(game: Game, events: GameEvent[]): void {
 }
 
 function patch(game: Game, target: Vulnerability): void {
+  game.stats.patched += 1;
   log(game, "OK", patchedLine(target));
   game.vulnerabilities.splice(game.vulnerabilities.indexOf(target), 1);
   const followUp = FOLLOW_UP[target.severity];

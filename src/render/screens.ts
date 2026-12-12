@@ -1,5 +1,5 @@
 import { roster, text } from "../content.ts";
-import { VULNERABILITY_RADIUS } from "../game/game.ts";
+import { VULNERABILITY_RADIUS, type Game } from "../game/game.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
 import { glowText, strokeGlow } from "./glow.ts";
 import { colours, FONT, severityColours } from "./palette.ts";
@@ -155,7 +155,8 @@ export function drawPause(ctx: CanvasRenderingContext2D, ui: number): void {
   glowText(ctx, text.pauseResume, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 44, colours.dim);
 }
 
-export function drawGameOver(ctx: CanvasRenderingContext2D, score: number, best: number, newBest: boolean, ready: boolean): void {
+export function drawGameOver(ctx: CanvasRenderingContext2D, game: Game, best: number, newBest: boolean, ready: boolean): void {
+  const score = game.score;
   drawDim(ctx, 0.72);
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
@@ -165,6 +166,9 @@ export function drawGameOver(ctx: CanvasRenderingContext2D, score: number, best:
   glowText(ctx, text.panic, x, y, colours.text);
   y += 34;
   glowText(ctx, text.panicEnd, x, y, colours.text);
+  y += 34;
+  ctx.font = `400 18px ${FONT}`;
+  glowText(ctx, text.panicStats(game.stats.seconds, game.stats.patched, game.stats.fridays), x, y, colours.dim);
   y += 58;
   ctx.font = `500 26px ${FONT}`;
   const scoreLine = text.finalScore(score, best);
