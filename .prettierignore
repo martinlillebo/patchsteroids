@@ -1,0 +1,5 @@
+dist
+package-lock.json
+src/fonts
+# Hand-written docs: Prettier would re-align their tables and emphasis.
+*.md
