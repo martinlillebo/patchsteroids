@@ -1,0 +1,215 @@
+# CVEsteroids: design
+
+Working title. A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Satellite, taken literally as a satellite in orbit, patches incoming vulnerabilities with errata. Terms follow [GLOSSARY.md](../GLOSSARY.md). Design agreed on 2026-12-12; progress is tracked in the [build plan](#build-plan).
+
+## Audience and tone
+
+- RHEL-flavoured jokes any Linux user gets, with Red Hat Satellite deep cuts as easter eggs.
+- Minimal: the classic core plus jokes. The humour lives in labels, messages and screens, not in extra mechanics.
+- Public repo: Red Hat product names appear in text only, never logos or trade dress. Red Hat's own security incidents are never used as material.
+- Accuracy: a real vulnerability appears only at its real Red Hat severity. The audience will notice a wrong rating.
+
+## Gameplay
+
+### Satellite and Capsules
+
+- The Satellite turns and thrusts, then drifts and slows gradually. Everything wraps around the screen edges.
+- No hyperspace and no shield.
+- A game starts with the Satellite plus 2 Capsules. Every 10,000 points adds a Capsule ("New Capsule provisioned").
+- Touching a Vulnerability, the Friday 9.9 or an Escalation destroys the Satellite. The Vulnerability stays intact: exploiting it does not patch it.
+- The next Capsule appears at the centre once no Vulnerability is near it, showing "Promoting Capsule to Satellite… (unsupported procedure)" while it waits. With no Capsules left, the game is over.
+
+### Errata
+
+- Holding fire shoots Errata at a steady rate, with a cap on Errata on screen. Each fades after travelling about one screen width.
+- Errata hit Vulnerabilities and the Friday 9.9.
+
+### Vulnerabilities
+
+- Severity sets size and colour: Critical (largest), Important, Moderate.
+- An Erratum hit is an incomplete fix: a Critical becomes 2 Important Follow-ups, an Important becomes 2 Moderate Follow-ups, and a Moderate disappears with a grey floating "Low · Will not fix".
+- Only Criticals carry a name on screen. Follow-ups are unnamed, except Terminal2Shell's (see [Terminal2Shell](#terminal2shell)).
+
+### Waves
+
+- Each Wave sends in Criticals from the screen edges. The next Wave starts once the screen is clear, with more Criticals up to a cap.
+- Waves have no names and no messages.
+
+### Friday 9.9
+
+- Drawn as a magenta flying-saucer outline labelled `CVSS 9.9 · Fri 16:59`. It crosses the screen, fires Escalations ("Are we affected?" emails) at the Satellite, and leaves.
+- Its aim improves as the score rises.
+- It appears about every 30 seconds, and twice as often when the player's local clock says Friday after 16:00.
+- One Erratum destroys it: 990 points and a floating "Patched. Enjoy the rest of the weekend."
+- It and its Escalations pass through Vulnerabilities.
+
+### Scoring
+
+| Target | Points |
+|---|---|
+| Critical | 20 |
+| Important | 50 |
+| Moderate | 100 |
+| Friday 9.9 | 990 |
+
+Smaller pays more, as in the 1979 original: it rewards cleaning up the fast Follow-ups, which is what makes the screen safer. The best score is kept in the browser.
+
+### Pause
+
+The game pauses when the tab or app loses focus, on P or Esc, and via a pause button on touch screens. The pause screen shows `systemctl suspend`.
+
+## Content
+
+All player-facing text lives in one typed content file, so adding next year's vulnerabilities or renaming the game is a one-file change.
+
+### Critical roster
+
+Real entries are among the most famous vulnerabilities of the past year, all rated Critical by Red Hat. Background, sources and alternatives: [docs/research/vulnerabilities-2026-12.md](research/vulnerabilities-2026-12.md).
+
+| Name | CVE shown in the Boot log | Related CVEs for Follow-ups | Red Hat source | Checked |
+|---|---|---|---|---|
+| PHP2Shell | CVE-2026-115560 | Important: CVE-2026-109618, CVE-2026-109619 | RHSB-2026-013 | ✓ 2026-12-12 |
+| React2Shell | CVE-2025-55182 | Important: CVE-2025-55184; Moderate: CVE-2025-55183 | CVE pages | |
+| java4shell | CVE-2026-114938 | | RHSB-2026-018 | |
+| NGINX2Root | one of its Critical CVEs | Important: CVE-2026-123634 | RHSB-2026-019 | |
+| NFS2ROOT | CVE-2026-99362 | | CVE page | |
+| ruby2shell | CVE-2026-132825 | | RHSB-2026-021 | |
+
+- ruby2shell affected Satellite 6.16–6.19: the Satellite deep cut. React2Shell does not affect RHEL; it is in for its fame.
+- Before an entry ships, confirm every CVE's rating with Red Hat's security data (`https://access.redhat.com/hydra/rest/securitydata/cve/<CVE>.json`, field `threat_severity`) and store the Red Hat link in the content file.
+- A related CVE labels a Follow-up's Boot log line only when its Red Hat rating equals the Follow-up's Severity.
+
+### Terminal2Shell
+
+- Satire from [terminal2shell.com](https://terminal2shell.com) (November 2026): a "vulnerability" where opening a terminal gives you a shell.
+- Rare: it replaces a Critical spawn, at most once per Wave.
+- Labelled "Terminal2Shell" with "CVSS 11.0". Its Follow-ups are labelled with one of the prompt characters `$ % > ❯ #`, the site's "indicators of compromise".
+- Credit the site and write our own text rather than copying its jokes.
+
+### Boot log
+
+Shows the last few lines, each fading after a few seconds:
+
+```
+[  OK  ] Patched PHP2Shell (CVE-2026-115560)
+[  OK  ] Patched CVE-2025-55184 (React2Shell)
+[  OK  ] Patched follow-up to NFS2ROOT
+[  OK  ] Patched Friday 9.9
+[FAILED] Satellite compromised by ruby2shell
+[FAILED] Satellite compromised by "Are we affected?"
+```
+
+The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up without one, the Friday 9.9, a loss to a Vulnerability, and a loss to an Escalation.
+
+### Other text
+
+- Title screen: "CVEsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
+- Credits line, on the title screen and in the README: "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
+- Floating messages: "Low · Will not fix", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
+- Pause: `systemctl suspend`.
+- Game over, with a plain "new best" marker when the score beats the best:
+
+  ```
+  Kernel panic - not syncing: Out of Capsules
+  ---[ end Kernel panic - not syncing: Out of Capsules ]---
+  score 4210 · best 13370
+  Press Space or tap to reboot
+  ```
+
+- Portrait on touch devices: "Rotate your phone".
+
+## Screens
+
+- **Title:** "CVEsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score, with the credits line at the bottom. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
+- **Play:** score, best score, Capsule icons, the Boot log, and a pause button on touch screens. The bottom corners stay clear for thumbs.
+- **Pause** and **game over:** as in [Other text](#other-text).
+- **Portrait** on touch devices: the rotate hint. The game runs in landscape only.
+
+## Look
+
+- Background: tinted near-black with a faint static grid, drawn once. No nebula and no stars during play.
+- Colours: Critical red, Important orange, Moderate yellow, Satellite cyan, Errata green, Friday 9.9 and Escalations magenta, "Will not fix" grey. Size already encodes Severity, so colour-blind players lose nothing.
+- Glow follows [ADR 0001](adr/0001-glow-without-blur-filters.md). Each hit gives a small burst of sparks. No screen shake and no flashes.
+- Shapes:
+  - Satellite: a body with two solar panels and a dish on the nose showing its heading.
+  - Capsule icons: small cone-shaped space capsules.
+  - Vulnerabilities: lumpy outlines, with the name inside on Criticals.
+  - Friday 9.9: a classic flying-saucer outline.
+- Font: Red Hat Mono, self-hosted from [RedHatOfficial/RedHatFont](https://github.com/RedHatOfficial/RedHatFont) (SIL OFL 1.1, which allows unmodified redistribution).
+- Visual reference: Asteroids: Recharged (Atari, 2021), stripped down to coloured, glowing outlines.
+
+## Controls
+
+- **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause, Space to start or reboot.
+- **Touch**, part of v1:
+  - On the left half, a joystick appears where the thumb lands. The Satellite turns toward its direction at normal turning speed, and pushing past a threshold thrusts.
+  - Holding anywhere on the right half fires.
+  - Tap to start or reboot.
+- Landscape only, with the same 16:9 play area on every screen and black bars where the screen shape differs.
+- The game logic accepts either a turn direction (keyboard) or a target heading (touch), plus thrust and fire.
+
+## Tech
+
+- Vite + TypeScript and Canvas 2D, with no runtime dependencies besides the font. npm on Node 26.
+- Game logic is pure TypeScript with no DOM or browser APIs: a fixed timestep, seeded randomness, and an injected clock for the Friday rule. Rendering and input sit on top of it.
+- Vitest covers the game logic (splitting, wrap-around, collisions, scoring, Waves, respawn, the Friday clock, Terminal2Shell rarity) and validates the content file (every real entry has a Red Hat link and a valid Severity). Rendering has no tests.
+- Rendering guardrails, on top of ADR 0001:
+  - Cap `devicePixelRatio` at 2.
+  - Draw particles from a fixed pool with a hard cap.
+  - Stroke each shape as one path per glow pass; separately stroked segments look beaded.
+  - Multiply blur sizes by `devicePixelRatio` when baking sprites, since `shadowBlur` ignores the canvas transform.
+  - Clip long glowing paths to the viewport; an off-screen glowing path has crashed Safari tabs on iPhone.
+  - Test on a real iPhone: desktop profilers hide Safari's GPU cost.
+- Best score in `localStorage`.
+- Deploy: GitHub Actions to GitHub Pages, with Vite `base: './'`.
+- Browsers: current Chrome, Firefox and Safari, including on iPhone.
+- Licence: MIT for code and text; the font keeps the SIL OFL.
+
+## Starting values
+
+Tune these by playtesting.
+
+| Setting | Value |
+|---|---|
+| Criticals in Wave 1 / added per Wave / cap | 4 / 1 / 10 |
+| Errata on screen at once | 4 |
+| Erratum range | about one screen width |
+| Respawn clearance | no Vulnerability within 1/5 of the play-area height of the centre |
+| Friday 9.9 interval | ~30 s, ~15 s on Friday after 16:00 local time |
+| Friday 9.9 aim error | ±30° at 0 points, narrowing to ±5° at 40,000 |
+| Terminal2Shell | ~1 in 15 Critical spawns, max 1 per Wave |
+| Extra Capsule | every 10,000 points |
+| Boot log | 4 lines, each fading after ~4 s |
+| Play area | 16:9 |
+| Particles | ~200 max |
+
+## Decided against
+
+Recorded so they are not proposed again:
+
+- Hyperspace, and the Leapp joke for it. Leaving it out also keeps touch controls simple.
+- Power-ups, sound, settings, an online leaderboard, gamepad support.
+- Wave names from Satellite lifecycle environments (Library → Dev → QA → Prod).
+- A Vulnerability Scanner firing False Positives; the Friday 9.9 replaced it.
+- Pun names for Follow-ups (`X.orig`, `X.rej`, `X-ng`, …): too niche.
+- A login-prompt title screen, the "In space, no one can hear you reboot" tagline, and a "/dev/null" leaderboard joke.
+- Screen shake, flashes, nebula and CRT effects.
+- CVSS as Severity. Red Hat's scale only; the Friday 9.9's CVSS label is the one joke exception.
+- Red Hat's own incidents as material.
+
+## Open items
+
+- Final title. The "steroids" sound comes from "Asteroids" itself, so any "-steroids" name keeps it. Ideas without that ending: *Houston, We Have a CVE*, *The CVE Belt*, *Errata in Orbit*.
+- Choose the final repo name before sharing links: GitHub does not redirect Pages project-site URLs after a repo rename.
+
+## Build plan
+
+Each step is done when its check passes.
+
+1. [ ] **Scaffold:** Vite + TypeScript + Vitest with npm scripts, Red Hat Mono bundled, `base: './'`. Check: `npm run dev` shows a 16:9 canvas on the tinted background, and `npm test` passes.
+2. [ ] **Game logic with tests:** every rule under [Gameplay](#gameplay) is covered by a passing test, and the game logic uses no browser APIs.
+3. [ ] **Rendering and glow:** every object is drawn as described under [Look](#look) and ADR 0001, smoothly at 60 fps in a desktop browser.
+4. [ ] **Keyboard:** a full game is playable from title to game over.
+5. [ ] **Touch:** a full game is playable on a phone in landscape, with the rotate hint in portrait.
+6. [ ] **Screens and content:** title animation, pause, game over and Boot log are in place; every roster entry is checked against Red Hat; all text comes from the content file.
+7. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. The user creates the GitHub repo only once v1 is playable locally, then adds it as `origin`, sets Pages → Source to "GitHub Actions", and pushes.
