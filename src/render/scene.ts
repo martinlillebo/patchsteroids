@@ -297,14 +297,16 @@ export class Renderer {
   private drawErrata(game: Game): void {
     for (const e of game.errata) {
       const course = Math.atan2(e.vel.y, e.vel.x);
-      // Fade the word in as it clears the Satellite's nose.
-      const alpha = Math.min(1, e.travelled / 60);
-      wrapped(game.world, e.pos.x, e.pos.y, 80, (x, y) => this.drawErratum(x, y, course, alpha));
+      wrapped(game.world, e.pos.x, e.pos.y, 100, (x, y) => this.drawErratum(x, y, course, e.travelled));
     }
   }
 
-  /** An Erratum is the word itself, trailing its course, with a bright head where it hits. */
-  drawErratum(x: number, y: number, course: number, alpha = 1): void {
+  /**
+   * An Erratum is the word itself, trailing its course, with a bright head where it hits. The word is cut
+   * off where it was fired, travelled units back, so it grows out of the Satellite's dish instead of
+   * trailing behind the Satellite.
+   */
+  drawErratum(x: number, y: number, course: number, travelled = Infinity): void {
     const ctx = this.view.ctx;
     // Keep the word upright: when flying leftward, flip it and anchor it at the other end.
     const flipped = Math.abs(course) > Math.PI / 2;
@@ -312,7 +314,16 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(flipped ? course + Math.PI : course);
     const style = { weight: 600, size: this.readable(12, MIN_PX.erratum), colour: colours.errata };
-    this.labels.draw(ctx, text.erratum, style, flipped ? 5 : -5, 0, flipped ? "left" : "right", alpha);
+    const reach = this.labels.width(text.erratum, style) + 10;
+    if (travelled < reach) {
+      ctx.save();
+      ctx.beginPath();
+      if (flipped) ctx.rect(-reach, -reach, reach + travelled, reach * 2);
+      else ctx.rect(-travelled, -reach, reach + travelled, reach * 2);
+      ctx.clip();
+    }
+    this.labels.draw(ctx, text.erratum, style, flipped ? 5 : -5, 0, flipped ? "left" : "right");
+    if (travelled < reach) ctx.restore();
     ctx.globalCompositeOperation = "lighter";
     drawSprite(ctx, this.sprites.erratumHead!, 0, 0);
     ctx.restore();

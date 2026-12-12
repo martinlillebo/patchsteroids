@@ -23,7 +23,7 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 
 - Holding fire shoots Errata at a steady rate, with a cap on Errata on screen. Each fades after travelling about one play-area width.
 - Errata hit Vulnerabilities and the Friday 9.9.
-- Each Erratum is drawn as the green word "erratum", trailing its course, with a bright head where it hits. This teaches the term without a tutorial.
+- Each Erratum is drawn as the green word "erratum", trailing its course, with a bright head where it hits. The word grows out of the Satellite's dish as it is fired, never trailing behind the Satellite. This teaches the term without a tutorial.
 
 ### Vulnerabilities
 

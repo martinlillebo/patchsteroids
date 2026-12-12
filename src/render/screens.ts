@@ -109,7 +109,7 @@ export class TitleAnimation {
       glowText(ctx, entry.name, criticalX(t), SAT.y - nameSize * 0.6, severityColours.Critical);
       ctx.font = `500 ${cveSize}px ${FONT}`;
       glowText(ctx, entry.cve, criticalX(t), SAT.y + cveSize * 0.9, severityColours.Critical, 0.85);
-      if (t >= FIRE_AT) renderer.drawErratum(erratumX(t), SAT.y, 0);
+      if (t >= FIRE_AT) renderer.drawErratum(erratumX(t), SAT.y, 0, erratumX(t) - nose);
       return;
     }
 
