@@ -116,7 +116,7 @@ export const text = {
   /** Drawn as each Erratum in flight. */
   erratum: "erratum",
   best: (n: number) => `best ${n}`,
-  willNotFix: "Low · Will not fix",
+  moderatePatched: "Patched!",
   fridayPatched: "Patched. Enjoy the rest of the weekend.",
   newCapsule: "New Capsule provisioned",
   promoting: "Promoting Capsule to Satellite… (unsupported procedure)",

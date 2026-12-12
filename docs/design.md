@@ -28,7 +28,7 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 ### Vulnerabilities
 
 - Severity sets size and colour: Critical (largest), Important, Moderate.
-- An Erratum hit is an incomplete fix: a Critical becomes 2 Important Follow-ups, an Important becomes 2 Moderate Follow-ups, and a Moderate disappears with a grey floating "Low · Will not fix".
+- An Erratum hit is an incomplete fix: a Critical becomes 2 Important Follow-ups, an Important becomes 2 Moderate Follow-ups, and a Moderate disappears with a grey floating "Patched!".
 - Criticals carry their name with their CVE beneath, inside the outline.
 - A Follow-up is labelled under its outline with a related CVE when Red Hat rates it at the Follow-up's Severity (orange `CVE-2025-55184`), otherwise with `↳` and its Critical's name (`↳ java4shell`). The arrow marks descent, so an orange `java4shell` never reads as "java4shell is Important". Terminal2Shell's Follow-ups keep their prompt characters (see [Terminal2Shell](#terminal2shell)).
 
@@ -115,7 +115,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 - Title screen: "Patchsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
 - Credits line, in the README only (the title screen stays uncluttered): "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
-- Floating messages: "Low · Will not fix", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
+- Floating messages: "Patched!", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
 - Pause: `systemctl suspend`.
 - Game over, with a plain "new best" marker when the score beats the best:
 
@@ -138,7 +138,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 ## Look
 
 - Background: tinted near-black with a faint static grid, drawn once. No nebula and no stars during play.
-- Colours: Critical red, Important orange, Moderate yellow, Satellite cyan, Errata green, Friday 9.9 and Escalations magenta, "Will not fix" grey. Size already encodes Severity, so colour-blind players lose nothing.
+- Colours: Critical red, Important orange, Moderate yellow, Satellite cyan, Errata green, Friday 9.9 and Escalations magenta, "Patched!" grey. Size already encodes Severity, so colour-blind players lose nothing.
 - Glow follows [ADR 0001](adr/0001-glow-without-blur-filters.md). Each hit gives a small burst of sparks. No screen shake and no flashes.
 - Shapes:
   - Satellite: a body with two solar panels and a dish on the nose showing its heading.

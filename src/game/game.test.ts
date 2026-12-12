@@ -507,14 +507,14 @@ describe("Vulnerabilities", () => {
     expect(game.vulnerabilities.map((v) => v.severity)).toEqual(["Moderate", "Moderate"]);
   });
 
-  test("an Erratum hit makes a Moderate disappear with a grey floating 'Low · Will not fix'", () => {
+  test("an Erratum hit makes a Moderate disappear with a grey floating 'Patched!'", () => {
     const game = arena();
     const moderate = addVulnerability(game, { severity: "Moderate", pos: FAR_CORNER, vel: { x: 0, y: 0 } });
     aimErratumAt(game, moderate.pos);
     run(game, {}, 0.2);
     expect(game.vulnerabilities).toHaveLength(0);
     expect(game.messages).toEqual([
-      expect.objectContaining({ text: "Low · Will not fix", tone: "grey", pos: expect.objectContaining({ x: expect.closeTo(100, 0), y: expect.closeTo(100, 0) }) }),
+      expect.objectContaining({ text: "Patched!", tone: "grey", pos: expect.objectContaining({ x: expect.closeTo(100, 0), y: expect.closeTo(100, 0) }) }),
     ]);
   });
 

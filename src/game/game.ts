@@ -510,7 +510,7 @@ function patch(game: Game, target: Vulnerability): void {
   game.vulnerabilities.splice(game.vulnerabilities.indexOf(target), 1);
   const followUp = FOLLOW_UP[target.severity];
   if (!followUp) {
-    float(game, text.willNotFix, "grey", target.pos);
+    float(game, text.moderatePatched, "grey", target.pos);
     return;
   }
   for (let i = 0; i < 2; i++) {

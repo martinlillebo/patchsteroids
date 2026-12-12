@@ -25,7 +25,7 @@ A drifting hazard that destroys the Satellite on contact; the game's equivalent 
 _Avoid_: asteroid, rock, CVE
 
 **Severity**:
-A Vulnerability's rank on Red Hat's scale, shown as its size: Critical (largest), Important, Moderate. Low is never a Vulnerability, only a punchline.
+A Vulnerability's rank on Red Hat's scale, shown as its size: Critical (largest), Important, Moderate. Low is never a Vulnerability.
 _Avoid_: size, level, CVSS score, High, Medium
 
 **Follow-up**:
