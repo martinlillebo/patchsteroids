@@ -161,7 +161,9 @@ export type GameEvent =
   | { type: "patched"; severity: Severity; pos: Vec }
   | { type: "fridayPatched"; pos: Vec }
   | { type: "satelliteLost"; pos: Vec }
-  | { type: "gameOver" };
+  | { type: "gameOver" }
+  | { type: "fired" }
+  | { type: "capsuleProvisioned" };
 
 export function createGame(options: GameOptions): Game {
   const game: Game = {
@@ -363,7 +365,7 @@ export function step(game: Game, input: Input): GameEvent[] {
   moveFriday(game);
   if (game.satellite) {
     steerSatellite(game.satellite, input);
-    fire(game, game.satellite, input);
+    fire(game, game.satellite, input, events);
   }
   moveErrata(game);
   moveVulnerabilities(game);
@@ -401,7 +403,7 @@ function steerSatellite(sat: Satellite, input: Input): void {
   wrap(sat.pos);
 }
 
-function fire(game: Game, sat: Satellite, input: Input): void {
+function fire(game: Game, sat: Satellite, input: Input, events: GameEvent[]): void {
   sat.fireCooldown = Math.max(0, sat.fireCooldown - DT);
   if (!input.fire || sat.fireCooldown > 0 || game.errata.length >= MAX_ERRATA) return;
   sat.fireCooldown = FIRE_INTERVAL;
@@ -411,6 +413,7 @@ function fire(game: Game, sat: Satellite, input: Input): void {
     vel: { x: dir.x * ERRATUM_SPEED + sat.vel.x, y: dir.y * ERRATUM_SPEED + sat.vel.y },
     travelled: 0,
   });
+  events.push({ type: "fired" });
 }
 
 function moveErrata(game: Game): void {
@@ -440,7 +443,7 @@ function hitVulnerabilities(game: Game, events: GameEvent[]): void {
     if (!target) continue;
     game.errata.splice(game.errata.indexOf(erratum), 1);
     patch(game, target);
-    addScore(game, POINTS[target.severity]);
+    addScore(game, POINTS[target.severity], events);
     events.push({ type: "patched", severity: target.severity, pos: { ...target.pos } });
   }
 }
@@ -469,7 +472,7 @@ function hitFriday(game: Game, events: GameEvent[]): void {
   game.errata.splice(game.errata.indexOf(erratum), 1);
   game.friday = null;
   log(game, "OK", text.patchedFriday);
-  addScore(game, FRIDAY_POINTS);
+  addScore(game, FRIDAY_POINTS, events);
   float(game, text.fridayPatched, "magenta", friday.pos);
   events.push({ type: "fridayPatched", pos: { ...friday.pos } });
 }
@@ -531,13 +534,14 @@ function ageBootLog(game: Game): void {
   game.bootLog = game.bootLog.filter((l) => l.age < BOOT_LOG_SECONDS);
 }
 
-function addScore(game: Game, points: number): void {
+function addScore(game: Game, points: number, events: GameEvent[]): void {
   const before = Math.floor(game.score / CAPSULE_EVERY);
   game.score += points;
   const earned = Math.floor(game.score / CAPSULE_EVERY) - before;
   if (earned > 0) {
     game.capsules += earned;
     float(game, text.newCapsule, "cyan", { x: WORLD_WIDTH / 2, y: 110 });
+    events.push({ type: "capsuleProvisioned" });
   }
 }
 

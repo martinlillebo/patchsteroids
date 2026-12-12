@@ -4,13 +4,18 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
 import { glowText, strokeGlow } from "./glow.ts";
 import { colours, FONT, severityColours } from "./palette.ts";
 import { Sparks } from "./particles.ts";
-import { capsulePath, envelopePath, flamePath, pauseIconPath, satellitePath, saucerPath, vulnerabilityPath } from "./shapes.ts";
+import { capsulePath, envelopePath, flamePath, pauseIconPath, satellitePath, saucerPath, speakerPath, vulnerabilityPath } from "./shapes.ts";
 import { bakeDot, drawSprite, type Sprite } from "./sprites.ts";
 import type { View } from "./view.ts";
 
 const SEVERITY_ORDER: Severity[] = ["Moderate", "Important", "Critical"];
 const SATELLITE_SCALE = 1.2;
-export const PAUSE_BUTTON = { x: WORLD_WIDTH / 2, y: 44, size: 44 };
+export const PAUSE_BUTTON = { x: WORLD_WIDTH / 2 - 40, y: 44, size: 44 };
+export const SOUND_BUTTON = { x: WORLD_WIDTH / 2 + 40, y: 44, size: 44 };
+
+export function hitsButton(button: { x: number; y: number; size: number }, pos: { x: number; y: number }): boolean {
+  return Math.abs(pos.x - button.x) < button.size / 2 + 8 && Math.abs(pos.y - button.y) < button.size / 2 + 8;
+}
 
 /** Calls draw for the object and for each wrapped copy that overlaps the play area. */
 function wrapped(x: number, y: number, r: number, draw: (x: number, y: number) => void): void {
@@ -89,6 +94,12 @@ export class Renderer {
     this.sparks.draw(ctx, this.sprites);
     this.drawMessages(game);
     this.drawHud(game, best, showPauseButton);
+  }
+
+  drawSoundButton(muted: boolean): void {
+    const icon = new Path2D();
+    speakerPath(icon, SOUND_BUTTON.x, SOUND_BUTTON.y, SOUND_BUTTON.size * 0.6, muted);
+    strokeGlow(this.view.ctx, icon, colours.dim, 0.8);
   }
 
   private drawVulnerabilities(game: Game): void {
@@ -173,12 +184,14 @@ export class Renderer {
   private drawErrata(game: Game): void {
     for (const e of game.errata) {
       const course = Math.atan2(e.vel.y, e.vel.x);
-      wrapped(e.pos.x, e.pos.y, 60, (x, y) => this.drawErratum(x, y, course));
+      // Fade the word in as it clears the Satellite's nose.
+      const alpha = Math.min(1, e.travelled / 60);
+      wrapped(e.pos.x, e.pos.y, 60, (x, y) => this.drawErratum(x, y, course, alpha));
     }
   }
 
   /** An Erratum is the word itself, trailing its course, with a bright head where it hits. */
-  drawErratum(x: number, y: number, course: number): void {
+  drawErratum(x: number, y: number, course: number, alpha = 1): void {
     const ctx = this.view.ctx;
     // Keep the word upright: when flying leftward, flip it and anchor it at the other end.
     const flipped = Math.abs(course) > Math.PI / 2;
@@ -188,7 +201,7 @@ export class Renderer {
     ctx.font = `600 12px ${FONT}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = flipped ? "left" : "right";
-    glowText(ctx, text.erratum, flipped ? 5 : -5, 0, colours.errata);
+    glowText(ctx, text.erratum, flipped ? 5 : -5, 0, colours.errata, alpha);
     ctx.globalCompositeOperation = "lighter";
     drawSprite(ctx, this.sprites.erratumHead!, 0, 0);
     ctx.restore();

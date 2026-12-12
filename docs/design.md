@@ -60,6 +60,14 @@ Smaller pays more, as in the 1979 original: it rewards cleaning up the fast Foll
 
 The game pauses when the tab or app loses focus, on P or Esc, and via a pause button on touch screens. The pause screen shows `systemctl suspend`.
 
+### Audio
+
+- Synthesised in code with the Web Audio API, in the spirit of the 1979 original: no asset files.
+- Effects: an Erratum fired, a Vulnerability patched (a noise burst, deeper for higher Severity), the Satellite lost, the Friday 9.9 patched, and a new Capsule.
+- A heartbeat of two alternating low notes during a Wave, quickening from about one beat a second as the Erratum hits left to clear it run out. Silent between Waves.
+- M toggles sound, as does a speaker icon at the top of every screen, which shows the state. The choice is kept in the browser. Sound starts with the first key press or tap, as browsers require.
+- Not in v1: music, thrust rumble, a Friday 9.9 siren, joke sounds.
+
 ## Content
 
 All player-facing text lives in one typed content file, so adding next year's vulnerabilities or renaming the game is a one-file change.
@@ -143,7 +151,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 ## Controls
 
-- **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause, Space to start or reboot.
+- **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause, M to toggle sound, Space to start or reboot.
 - **Touch**, part of v1:
   - On the left half, a joystick appears where the thumb lands. The Satellite turns toward its direction at normal turning speed, and pushing past a threshold thrusts.
   - Holding anywhere on the right half fires.
@@ -191,7 +199,7 @@ Tune these by playtesting.
 Recorded so they are not proposed again:
 
 - Hyperspace, and the Leapp joke for it. Leaving it out also keeps touch controls simple.
-- Power-ups, sound, settings, an online leaderboard, gamepad support.
+- Power-ups, settings (beyond the sound toggle), an online leaderboard, gamepad support.
 - Wave names from Satellite lifecycle environments (Library → Dev → QA → Prod).
 - A Vulnerability Scanner firing False Positives; the Friday 9.9 replaced it.
 - Pun names for Follow-ups (`X.orig`, `X.rej`, `X-ng`, …): too niche.
@@ -214,4 +222,5 @@ Each step is done when its check passes.
 4. [x] **Keyboard:** a full game is playable from title to game over.
 5. [ ] **Touch:** a full game is playable on a phone in landscape, with the rotate hint in portrait.
 6. [x] **Screens and content:** title animation, pause, game over and Boot log are in place; every roster entry is checked against Red Hat; all text comes from the content file.
-7. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. The user creates the GitHub repo only once v1 is playable locally, then adds it as `origin`, sets Pages → Source to "GitHub Actions", and pushes.
+7. [ ] **Audio:** the effects and heartbeat under [Audio](#audio) play, and M or the speaker icon mutes them. Check by ear on desktop and iPhone.
+8. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. The user creates the GitHub repo only once v1 is playable locally, then adds it as `origin`, sets Pages → Source to "GitHub Actions", and pushes.

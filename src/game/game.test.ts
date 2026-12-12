@@ -125,6 +125,13 @@ describe("Satellite and Capsules", () => {
 });
 
 describe("Errata", () => {
+  test("each Erratum fired is reported as an event, for sound", () => {
+    const game = arena();
+    const events = run(game, { fire: true }, 0.1);
+    expect(events.filter((e) => e.type === "fired")).toHaveLength(game.errata.length);
+    expect(game.errata.length).toBeGreaterThan(0);
+  });
+
   test("holding fire shoots Errata at a steady rate, never more than 4 on screen", () => {
     const game = arena();
     step(game, { ...IDLE, fire: true });
@@ -195,6 +202,15 @@ describe("Scoring", () => {
     aimErratumAt(game, next.pos);
     run(game, {}, 0.2);
     expect(game.capsules).toBe(4);
+  });
+
+  test("a new Capsule is reported as an event, for sound", () => {
+    const game = arena();
+    game.score = 9_950;
+    const v = addVulnerability(game, { severity: "Moderate", pos: FAR_CORNER, vel: { x: 0, y: 0 } });
+    aimErratumAt(game, v.pos);
+    const events = run(game, {}, 0.2);
+    expect(events.filter((e) => e.type === "capsuleProvisioned")).toHaveLength(1);
   });
 });
 

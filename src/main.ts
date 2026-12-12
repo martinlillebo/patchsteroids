@@ -3,9 +3,10 @@ import { DT, type GameEvent, type Input } from "./game/game.ts";
 import { createSession, pause, resume, start, tick } from "./game/session.ts";
 import { Keyboard } from "./input/keyboard.ts";
 import { JOYSTICK_RADIUS, Touch } from "./input/touch.ts";
-import { PAUSE_BUTTON, Renderer } from "./render/scene.ts";
+import { Sound } from "./audio/sound.ts";
+import { hitsButton, PAUSE_BUTTON, Renderer, SOUND_BUTTON } from "./render/scene.ts";
 import { drawGameOver, drawJoystick, drawPause, drawRotateHint, TitleAnimation } from "./render/screens.ts";
-import { createView } from "./render/view.ts";
+import { createView, toWorld } from "./render/view.ts";
 import { loadBest, saveBest } from "./storage.ts";
 
 const REBOOT_GUARD = 1.2;
@@ -16,6 +17,7 @@ let renderer: Renderer | null = null;
 const view = createView(canvas, () => renderer?.bake());
 renderer = new Renderer(view);
 
+const sound = new Sound();
 const session = createSession({ best: loadBest(), seed: Date.now() % 2 ** 31 });
 const title = new TitleAnimation();
 const coarsePointer = matchMedia("(pointer: coarse)");
@@ -42,11 +44,21 @@ const keyboard = new Keyboard({
     if (session.screen === "title" || session.screen === "gameOver") begin();
   },
   onPause: togglePause,
+  onMute: () => sound.toggleMute(),
+});
+
+// Mouse users can click the speaker too; touches are handled by Touch below.
+canvas.addEventListener("click", (e) => {
+  if (hitsButton(SOUND_BUTTON, toWorld(view, e.clientX, e.clientY))) sound.toggleMute();
 });
 
 const touch = new Touch(view, {
   onTap: (pos) => {
     if (isPortrait()) return true;
+    if (hitsButton(SOUND_BUTTON, pos)) {
+      sound.toggleMute();
+      return true;
+    }
     if (session.screen === "title" || session.screen === "gameOver") {
       begin();
       return true;
@@ -55,8 +67,7 @@ const touch = new Touch(view, {
       resume(session);
       return true;
     }
-    const half = PAUSE_BUTTON.size;
-    if (Math.abs(pos.x - PAUSE_BUTTON.x) < half && Math.abs(pos.y - PAUSE_BUTTON.y) < half) {
+    if (hitsButton(PAUSE_BUTTON, pos)) {
       pause(session);
       touch.reset();
       return true;
@@ -83,6 +94,11 @@ function readInput(): Input {
 function react(events: GameEvent[]): void {
   const sparks = renderer!.sparks;
   for (const e of events) {
+    if (e.type === "fired") sound.fire();
+    if (e.type === "patched") sound.patched(e.severity);
+    if (e.type === "fridayPatched") sound.fridayPatched();
+    if (e.type === "satelliteLost") sound.satelliteLost();
+    if (e.type === "capsuleProvisioned") sound.capsuleProvisioned();
     if (e.type === "patched") sparks.burst(e.pos.x, e.pos.y, e.severity, e.severity === "Critical" ? 18 : 12, 240);
     if (e.type === "fridayPatched") sparks.burst(e.pos.x, e.pos.y, "friday", 24, 280);
     if (e.type === "satelliteLost") sparks.burst(e.pos.x, e.pos.y, "satellite", 36, 300);
@@ -115,6 +131,7 @@ function frame(now: number): void {
       if (session.screen === "playing" || session.screen === "gameOver") react(tick(session, readInput()));
     }
     r.sparks.update(elapsed);
+    sound.heartbeat(elapsed, session.game, session.screen === "playing");
     if (session.screen === "gameOver") sinceGameOver += elapsed;
   }
 
@@ -133,6 +150,7 @@ function frame(now: number): void {
       drawGameOver(ctx, session.game.score, session.best, session.newBest, canReboot());
     }
   }
+  r.drawSoundButton(sound.muted);
   requestAnimationFrame(frame);
 }
 

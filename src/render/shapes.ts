@@ -75,3 +75,18 @@ export function pauseIconPath(path: Path2D, x: number, y: number, size: number):
   path.rect(x - size * 0.3, y - h, w, h * 2);
   path.rect(x + size * 0.3 - w, y - h, w, h * 2);
 }
+
+/** A speaker with sound waves, or with a cross when muted. */
+export function speakerPath(path: Path2D, x: number, y: number, size: number, muted: boolean): void {
+  const u = size / 20;
+  polyline(path, x, y, 0, [[-9 * u, -4 * u], [-4 * u, -4 * u], [2 * u, -9 * u], [2 * u, 9 * u], [-4 * u, 4 * u], [-9 * u, 4 * u]], true);
+  if (muted) {
+    polyline(path, x, y, 0, [[6 * u, -4 * u], [13 * u, 4 * u]], false);
+    polyline(path, x, y, 0, [[6 * u, 4 * u], [13 * u, -4 * u]], false);
+    return;
+  }
+  for (const r of [6, 11]) {
+    path.moveTo(x + 2 * u + r * u * Math.cos(-0.7), y + r * u * Math.sin(-0.7));
+    path.arc(x + 2 * u, y, r * u, -0.7, 0.7);
+  }
+}

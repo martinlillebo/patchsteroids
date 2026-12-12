@@ -3,12 +3,14 @@ const RIGHT = new Set(["ArrowRight", "KeyD"]);
 const THRUST = new Set(["ArrowUp", "KeyW"]);
 const FIRE = new Set(["Space"]);
 const PAUSE = new Set(["KeyP", "Escape"]);
-const HANDLED = new Set([...LEFT, ...RIGHT, ...THRUST, ...FIRE, ...PAUSE, "ArrowDown"]);
+const MUTE = new Set(["KeyM"]);
+const HANDLED = new Set([...LEFT, ...RIGHT, ...THRUST, ...FIRE, ...PAUSE, ...MUTE, "ArrowDown"]);
 
 export interface KeyboardActions {
   /** Space pressed (not auto-repeat): start or reboot. */
   onStart(): void;
   onPause(): void;
+  onMute(): void;
 }
 
 export class Keyboard {
@@ -21,6 +23,7 @@ export class Keyboard {
       if (e.repeat) return;
       if (FIRE.has(e.code)) actions.onStart();
       if (PAUSE.has(e.code)) actions.onPause();
+      if (MUTE.has(e.code)) actions.onMute();
     });
     window.addEventListener("keyup", (e) => this.down.delete(e.code));
     window.addEventListener("blur", () => this.down.clear());
