@@ -31,7 +31,7 @@ const canReboot = () => session.screen !== "gameOver" || sinceGameOver >= REBOOT
 function begin(): void {
   if (!canReboot()) return;
   start(session);
-  renderer!.sparks.clear();
+  renderer!.reset();
 }
 
 function togglePause(): void {
@@ -99,6 +99,7 @@ function react(events: GameEvent[]): void {
     if (e.type === "fridayPatched") sound.fridayPatched();
     if (e.type === "satelliteLost") sound.satelliteLost();
     if (e.type === "capsuleProvisioned") sound.capsuleProvisioned();
+    if (e.type === "waveStarted") renderer!.showRound(e.wave);
     if (e.type === "patched") sparks.burst(e.pos.x, e.pos.y, e.severity, e.severity === "Critical" ? 18 : 12, 240);
     if (e.type === "fridayPatched") sparks.burst(e.pos.x, e.pos.y, "friday", 24, 280);
     if (e.type === "satelliteLost") sparks.burst(e.pos.x, e.pos.y, "satellite", 36, 300);
@@ -130,7 +131,7 @@ function frame(now: number): void {
       accumulator -= DT;
       if (session.screen === "playing" || session.screen === "gameOver") react(tick(session, readInput()));
     }
-    r.sparks.update(elapsed);
+    r.update(elapsed);
     sound.heartbeat(elapsed, session.game, session.screen === "playing");
     if (session.screen === "gameOver") sinceGameOver += elapsed;
   }

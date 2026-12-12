@@ -226,6 +226,16 @@ describe("Waves", () => {
     }
   });
 
+  test("each Wave's start is reported with its number, for the round banner", () => {
+    const game = createGame({ seed: 7 });
+    const started: number[] = [];
+    for (let wave = 0; wave < 3; wave++) {
+      for (const e of run(game, {}, 3)) if (e.type === "waveStarted") started.push(e.wave);
+      game.vulnerabilities = [];
+    }
+    expect(started).toEqual([1, 2, 3]);
+  });
+
   test("once the screen is clear, the next Wave sends one more Critical, up to 10", () => {
     const game = createGame({ seed: 7 });
     const sizes: number[] = [];

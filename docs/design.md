@@ -35,7 +35,7 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 ### Waves
 
 - Each Wave sends in Criticals from the screen edges. The next Wave starts once the screen is clear, with more Criticals up to a cap.
-- Waves have no names and no messages.
+- Each Wave opens with a large "ROUND n" banner above the centre that fades after about 2 seconds. Waves have no names.
 
 ### Friday 9.9
 

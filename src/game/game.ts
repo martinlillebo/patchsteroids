@@ -163,7 +163,8 @@ export type GameEvent =
   | { type: "satelliteLost"; pos: Vec }
   | { type: "gameOver" }
   | { type: "fired" }
-  | { type: "capsuleProvisioned" };
+  | { type: "capsuleProvisioned" }
+  | { type: "waveStarted"; wave: number };
 
 export function createGame(options: GameOptions): Game {
   const game: Game = {
@@ -226,12 +227,13 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
   return v;
 }
 
-function sendWaves(game: Game): void {
+function sendWaves(game: Game, events: GameEvent[]): void {
   if (!game.autoWaves || game.vulnerabilities.length > 0) return;
   game.nextWaveIn -= DT;
   if (game.nextWaveIn > 0) return;
   game.wave += 1;
   game.nextWaveIn = WAVE_DELAY;
+  events.push({ type: "waveStarted", wave: game.wave });
   const count = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
   let terminalSent = false;
   let names: string[] = [];
@@ -359,7 +361,7 @@ export function step(game: Game, input: Input): GameEvent[] {
   ageMessages(game);
   ageBootLog(game);
   promoteCapsule(game, events);
-  sendWaves(game);
+  sendWaves(game, events);
   sendFriday(game);
   moveEscalations(game);
   moveFriday(game);

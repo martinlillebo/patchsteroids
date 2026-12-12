@@ -10,6 +10,7 @@ import type { View } from "./view.ts";
 
 const SEVERITY_ORDER: Severity[] = ["Moderate", "Important", "Critical"];
 const SATELLITE_SCALE = 1.2;
+const ROUND_SECONDS = 2.2;
 export const PAUSE_BUTTON = { x: WORLD_WIDTH / 2 - 40, y: 44, size: 44 };
 export const SOUND_BUTTON = { x: WORLD_WIDTH / 2 + 40, y: 44, size: 44 };
 
@@ -33,6 +34,7 @@ export class Renderer {
   sprites: Record<string, Sprite> = {};
   private background: HTMLCanvasElement | null = null;
   private time = 0;
+  private round: { text: string; age: number } | null = null;
 
   constructor(readonly view: View) {
     this.bake();
@@ -74,6 +76,24 @@ export class Renderer {
     };
   }
 
+  showRound(wave: number): void {
+    this.round = { text: text.round(wave), age: 0 };
+  }
+
+  /** Advances effects that belong to play, so they hold still while paused. */
+  update(dt: number): void {
+    this.sparks.update(dt);
+    if (this.round) {
+      this.round.age += dt;
+      if (this.round.age > ROUND_SECONDS) this.round = null;
+    }
+  }
+
+  reset(): void {
+    this.sparks.clear();
+    this.round = null;
+  }
+
   begin(dt: number): CanvasRenderingContext2D {
     this.time += dt;
     const { ctx, scale } = this.view;
@@ -93,7 +113,19 @@ export class Renderer {
     this.drawErrata(game);
     this.sparks.draw(ctx, this.sprites);
     this.drawMessages(game);
+    this.drawRound();
     this.drawHud(game, best, showPauseButton);
+  }
+
+  private drawRound(): void {
+    if (!this.round) return;
+    const ctx = this.view.ctx;
+    const { age } = this.round;
+    const alpha = Math.min(age / 0.15, 1, (ROUND_SECONDS - age) / 0.7);
+    ctx.font = `700 96px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    glowText(ctx, this.round.text, WORLD_WIDTH / 2, 280 - age * 10, colours.text, Math.max(0, alpha));
   }
 
   drawSoundButton(muted: boolean): void {

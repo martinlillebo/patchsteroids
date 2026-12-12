@@ -117,6 +117,8 @@ export const text = {
   erratum: "erratum",
   best: (n: number) => `best ${n}`,
   moderatePatched: "Patched!",
+  /** Shown large as each Wave starts. */
+  round: (wave: number) => `ROUND ${wave}`,
   fridayPatched: "Patched. Enjoy the rest of the weekend.",
   newCapsule: "New Capsule provisioned",
   promoting: "Promoting Capsule to Satellite… (unsupported procedure)",
