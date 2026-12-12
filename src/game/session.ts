@@ -20,7 +20,14 @@ export interface SessionOptions {
 }
 
 export function createSession(options: SessionOptions): Session {
-  return { screen: "title", game: null, best: options.best, newBest: false, rng: options.seed | 0, clock: options.clock };
+  return {
+    screen: "title",
+    game: null,
+    best: options.best,
+    newBest: false,
+    rng: options.seed | 0,
+    clock: options.clock,
+  };
 }
 
 /** Starts a game from the title screen, or reboots after game over. */

@@ -33,7 +33,15 @@ export class LabelCache {
   }
 
   /** Draws text centred vertically on y, in the glow style of glowText. */
-  draw(ctx: CanvasRenderingContext2D, text: string, style: LabelStyle, x: number, y: number, align: Align, alpha = 1): void {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    style: LabelStyle,
+    x: number,
+    y: number,
+    align: Align,
+    alpha = 1,
+  ): void {
     const label = this.get(text, style);
     const textWidth = label.width - PAD * 2;
     const textLeft = align === "left" ? x : align === "right" ? x - textWidth : x - textWidth / 2;

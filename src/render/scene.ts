@@ -5,7 +5,16 @@ import { glowText, strokeGlow } from "./glow.ts";
 import { LabelCache } from "./labels.ts";
 import { colours, FONT, severityColours } from "./palette.ts";
 import { Sparks } from "./particles.ts";
-import { capsulePath, envelopePath, flamePath, pauseIconPath, satellitePath, saucerPath, speakerPath, vulnerabilityPath } from "./shapes.ts";
+import {
+  capsulePath,
+  envelopePath,
+  flamePath,
+  pauseIconPath,
+  satellitePath,
+  saucerPath,
+  speakerPath,
+  vulnerabilityPath,
+} from "./shapes.ts";
 import { bakeDot, drawSprite, type Sprite } from "./sprites.ts";
 import type { View } from "./view.ts";
 
@@ -160,7 +169,16 @@ export class Renderer {
       wrapped(v.pos.x, v.pos.y, r + 60, (x, y) => {
         if (v.severity === "Critical") {
           this.labels.draw(ctx, v.label!, { weight: 600, size: v.terminal ? 12.5 : 15, colour }, x, y - 9, "center");
-          if (v.sublabel) this.labels.draw(ctx, v.sublabel, { weight: 500, size: v.terminal ? 13 : 11, colour }, x, y + 10, "center", 0.85);
+          if (v.sublabel)
+            this.labels.draw(
+              ctx,
+              v.sublabel,
+              { weight: 500, size: v.terminal ? 13 : 11, colour },
+              x,
+              y + 10,
+              "center",
+              0.85,
+            );
         } else if (v.terminal) {
           this.labels.draw(ctx, v.label!, { weight: 700, size: Math.round(r * 0.8), colour }, x, y + 1, "center");
         } else {
@@ -203,11 +221,26 @@ export class Renderer {
     for (const e of game.escalations) {
       // Write the question on whichever side of the envelope has room.
       const right = e.pos.x + 15 + this.labels.width(e.question, question) < WORLD_WIDTH - 8;
-      this.labels.draw(ctx, e.question, question, right ? e.pos.x + 15 : e.pos.x - 15, e.pos.y + 1, right ? "left" : "right", 0.9);
+      this.labels.draw(
+        ctx,
+        e.question,
+        question,
+        right ? e.pos.x + 15 : e.pos.x - 15,
+        e.pos.y + 1,
+        right ? "left" : "right",
+        0.9,
+      );
     }
     if (friday) {
       const y = friday.pos.y < 60 ? friday.pos.y + 32 : friday.pos.y - 28;
-      this.labels.draw(ctx, fridayText.label, { weight: 500, size: 13, colour: colours.friday }, friday.pos.x, y, "center");
+      this.labels.draw(
+        ctx,
+        fridayText.label,
+        { weight: 500, size: 13, colour: colours.friday },
+        friday.pos.x,
+        y,
+        "center",
+      );
     }
   }
 

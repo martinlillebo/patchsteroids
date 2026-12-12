@@ -93,7 +93,9 @@ export class TitleAnimation {
     const nose = SAT.x + 28;
     const erratumX = (t: number) => nose + ERRATUM_SPEED * (t - FIRE_AT);
     // Solve for the moment the Erratum reaches the Critical's edge.
-    const hitAt = (WORLD_WIDTH + 90 - VULNERABILITY_RADIUS.Critical - nose + ERRATUM_SPEED * FIRE_AT) / (ERRATUM_SPEED + CRITICAL_SPEED);
+    const hitAt =
+      (WORLD_WIDTH + 90 - VULNERABILITY_RADIUS.Critical - nose + ERRATUM_SPEED * FIRE_AT) /
+      (ERRATUM_SPEED + CRITICAL_SPEED);
     const hitX = criticalX(hitAt);
 
     if (t < hitAt) {
@@ -155,7 +157,13 @@ export function drawPause(ctx: CanvasRenderingContext2D, ui: number): void {
   glowText(ctx, text.pauseResume, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 44, colours.dim);
 }
 
-export function drawGameOver(ctx: CanvasRenderingContext2D, game: Game, best: number, newBest: boolean, ready: boolean): void {
+export function drawGameOver(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  best: number,
+  newBest: boolean,
+  ready: boolean,
+): void {
   const score = game.score;
   drawDim(ctx, 0.72);
   ctx.textAlign = "left";
@@ -195,7 +203,12 @@ export function drawRotateHint(ctx: CanvasRenderingContext2D, canvas: HTMLCanvas
   glowText(ctx, text.rotate, 0, 0, colours.satellite);
 }
 
-export function drawJoystick(ctx: CanvasRenderingContext2D, origin: { x: number; y: number }, knob: { x: number; y: number }, radius: number): void {
+export function drawJoystick(
+  ctx: CanvasRenderingContext2D,
+  origin: { x: number; y: number },
+  knob: { x: number; y: number },
+  radius: number,
+): void {
   const ring = new Path2D();
   ring.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
   const k = new Path2D();

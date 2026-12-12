@@ -18,7 +18,14 @@ interface Particle {
 /** Sparks from a fixed pool; new bursts reuse the oldest sparks when the pool is full. */
 export class Sparks {
   private pool: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({
-    active: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 1, sprite: "",
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    life: 1,
+    sprite: "",
   }));
   private cursor = 0;
 

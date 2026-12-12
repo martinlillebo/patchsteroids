@@ -108,7 +108,15 @@ export class Sound {
     return { ctx: this.ctx, master: this.master };
   }
 
-  private tone(type: OscillatorType, from: number, to: number, seconds: number, gain: number, delay = 0, lowpass?: number): void {
+  private tone(
+    type: OscillatorType,
+    from: number,
+    to: number,
+    seconds: number,
+    gain: number,
+    delay = 0,
+    lowpass?: number,
+  ): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime + delay;

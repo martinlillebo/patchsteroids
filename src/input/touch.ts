@@ -26,7 +26,10 @@ export class Touch {
   private firing = new Set<number>();
   used = false;
 
-  constructor(private view: View, actions: TouchActions) {
+  constructor(
+    private view: View,
+    actions: TouchActions,
+  ) {
     const opts = { passive: false } as const;
 
     const start = (e: TouchEvent) => {

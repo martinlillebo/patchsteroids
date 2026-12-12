@@ -1,4 +1,12 @@
-import { classics, friday as fridayText, roster, terminal2Shell, text, type RosterEntry, type Severity } from "../content.ts";
+import {
+  classics,
+  friday as fridayText,
+  roster,
+  terminal2Shell,
+  text,
+  type RosterEntry,
+  type Severity,
+} from "../content.ts";
 import { nextRandom } from "./random.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
@@ -467,9 +475,7 @@ function moveVulnerabilities(game: Game): void {
 
 function hitVulnerabilities(game: Game, events: GameEvent[]): void {
   for (const erratum of [...game.errata]) {
-    const target = game.vulnerabilities.find(
-      (v) => distance(v.pos, erratum.pos) < VULNERABILITY_RADIUS[v.severity],
-    );
+    const target = game.vulnerabilities.find((v) => distance(v.pos, erratum.pos) < VULNERABILITY_RADIUS[v.severity]);
     if (!target) continue;
     game.errata.splice(game.errata.indexOf(erratum), 1);
     patch(game, target);
@@ -487,7 +493,13 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
   const friday = game.friday && plainDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
   const escalation = game.escalations.find((e) => distance(e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS);
   if (escalation) game.escalations.splice(game.escalations.indexOf(escalation), 1);
-  const cause = vulnerability ? vulnerability.origin : friday ? fridayText.name : escalation ? text.quoted(escalation.question) : null;
+  const cause = vulnerability
+    ? vulnerability.origin
+    : friday
+      ? fridayText.name
+      : escalation
+        ? text.quoted(escalation.question)
+        : null;
   if (cause) {
     log(game, "FAILED", text.compromisedBy(cause));
     loseSatellite(game, events);

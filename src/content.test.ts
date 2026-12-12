@@ -7,20 +7,26 @@ const CVE = /^CVE-\d{4}-\d{4,}$/;
 const everyCritical = [...roster, ...classics];
 
 describe("Critical roster and classics", () => {
-  test.each(everyCritical.map((entry) => [entry.name, entry] as const))("%s has a Red Hat link and a well-formed CVE", (_, entry) => {
-    expect(entry.redHatUrl).toMatch(RED_HAT);
-    expect(entry.cve).toMatch(CVE);
-    if (entry.bulletinUrl) expect(entry.bulletinUrl).toMatch(RED_HAT);
-  });
+  test.each(everyCritical.map((entry) => [entry.name, entry] as const))(
+    "%s has a Red Hat link and a well-formed CVE",
+    (_, entry) => {
+      expect(entry.redHatUrl).toMatch(RED_HAT);
+      expect(entry.cve).toMatch(CVE);
+      if (entry.bulletinUrl) expect(entry.bulletinUrl).toMatch(RED_HAT);
+    },
+  );
 
-  test.each(everyCritical.map((entry) => [entry.name, entry] as const))("%s's related CVEs each have a valid Severity and a Red Hat link", (_, entry) => {
-    for (const related of entry.related) {
-      expect(SEVERITIES).toContain(related.severity);
-      expect(related.severity).not.toBe("Critical"); // Follow-ups are never Critical
-      expect(related.redHatUrl).toMatch(RED_HAT);
-      expect(related.cve).toMatch(CVE);
-    }
-  });
+  test.each(everyCritical.map((entry) => [entry.name, entry] as const))(
+    "%s's related CVEs each have a valid Severity and a Red Hat link",
+    (_, entry) => {
+      for (const related of entry.related) {
+        expect(SEVERITIES).toContain(related.severity);
+        expect(related.severity).not.toBe("Critical"); // Follow-ups are never Critical
+        expect(related.redHatUrl).toMatch(RED_HAT);
+        expect(related.cve).toMatch(CVE);
+      }
+    },
+  );
 
   test("names are unique, so a Follow-up traces back to one entry", () => {
     const names = everyCritical.map((e) => e.name);

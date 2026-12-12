@@ -145,7 +145,8 @@ function frame(now: number): void {
   } else if (session.game) {
     const touchUi = isTouch();
     r.drawGame(session.game, session.best, touchUi && session.screen === "playing");
-    if (touch.stick && session.screen === "playing") drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
+    if (touch.stick && session.screen === "playing")
+      drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
     if (session.screen === "paused") drawPause(ctx, view.ui);
     if (session.screen === "gameOver") {
       drawGameOver(ctx, session.game, session.best, session.newBest, canReboot());
