@@ -28,6 +28,8 @@ const WAVE_GROWTH = 1;
 const WAVE_CAP = 10;
 const WAVE_DELAY = 2;
 const SPAWN_SAFE_DISTANCE = 260;
+/** How far past its own radius a new Critical may sit from the edge. */
+const EDGE_SPREAD = 40;
 const TERMINAL2SHELL_CHANCE = 1 / 15;
 const CLASSIC_CHANCE = 1 / 12;
 const FRIDAY_INTERVAL = 30;
@@ -329,13 +331,21 @@ function moveEscalations(game: Game): void {
   game.escalations = game.escalations.filter((e) => e.travelled < ESCALATION_RANGE);
 }
 
+/** A point just inside one of the screen edges, so a new Critical is fully visible. */
 function edgePosition(game: Game): Vec {
   let pos: Vec = { x: 0, y: 0 };
   for (let attempt = 0; attempt < 10; attempt++) {
+    const inset = VULNERABILITY_RADIUS.Critical + random(game) * EDGE_SPREAD;
+    const side = Math.floor(random(game) * 4);
     const along = random(game);
-    pos = random(game) < 0.5
-      ? { x: along * WORLD_WIDTH, y: 0 }
-      : { x: 0, y: along * WORLD_HEIGHT };
+    const x = inset + along * (WORLD_WIDTH - 2 * inset);
+    const y = inset + along * (WORLD_HEIGHT - 2 * inset);
+    pos = [
+      { x, y: inset },
+      { x, y: WORLD_HEIGHT - inset },
+      { x: inset, y },
+      { x: WORLD_WIDTH - inset, y },
+    ][side]!;
     if (!game.satellite || distance(pos, game.satellite.pos) > SPAWN_SAFE_DISTANCE) break;
   }
   return pos;

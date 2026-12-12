@@ -247,14 +247,17 @@ describe("Game over stats", () => {
 });
 
 describe("Waves", () => {
-  test("Wave 1 sends in 4 Criticals from the screen edges", () => {
-    const game = createGame({ seed: 7 });
-    step(game, IDLE);
-    expect(game.vulnerabilities).toHaveLength(4);
-    for (const v of game.vulnerabilities) {
-      expect(v.severity).toBe("Critical");
-      const edgeGap = Math.min(v.pos.x, WORLD_WIDTH - v.pos.x, v.pos.y, WORLD_HEIGHT - v.pos.y);
-      expect(edgeGap).toBeLessThan(5);
+  test("Wave 1 sends in 4 Criticals near the screen edges, fully on screen so they can be seen before they're hit", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = createGame({ seed });
+      step(game, IDLE);
+      expect(game.vulnerabilities).toHaveLength(4);
+      for (const v of game.vulnerabilities) {
+        expect(v.severity).toBe("Critical");
+        const edgeGap = Math.min(v.pos.x, WORLD_WIDTH - v.pos.x, v.pos.y, WORLD_HEIGHT - v.pos.y);
+        expect(edgeGap).toBeGreaterThanOrEqual(VULNERABILITY_RADIUS.Critical);
+        expect(edgeGap).toBeLessThan(VULNERABILITY_RADIUS.Critical + 60);
+      }
     }
   });
 

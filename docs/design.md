@@ -34,7 +34,7 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 
 ### Waves
 
-- Each Wave sends in Criticals from the screen edges. The next Wave starts once the screen is clear, with more Criticals up to a cap.
+- Each Wave sends in Criticals just inside the screen edges, fully visible, so none is shot before the player can see it. The next Wave starts once the screen is clear, with more Criticals up to a cap.
 - Each Wave opens with a large "ROUND n" banner above the centre that fades after about 2 seconds. Waves have no names.
 
 ### Friday 9.9
@@ -204,6 +204,10 @@ Tune these by playtesting.
 | Boot log | 4 lines, each fading after ~4 s |
 | Play area | 16:9 |
 | Particles | ~200 max |
+| Play area in game units | 1600 × 900 |
+| Vulnerability radius: Critical / Important / Moderate | 64 / 41 / 22 |
+| Erratum fire interval | ~0.12 s |
+| Classics (Shellshock, xz backdoor) | ~1 in 12 Critical spawns, max 1 per Wave |
 
 ## Decided against
 
