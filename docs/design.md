@@ -94,7 +94,7 @@ Real entries are among the most famous vulnerabilities of the past year, all rat
 - Satire from [terminal2shell.com](https://terminal2shell.com) (November 2026): a "vulnerability" where opening a terminal gives you a shell.
 - Rare: it replaces a Critical spawn, at most once per Wave.
 - Labelled "Terminal2Shell" with "CVSS 11.0". Its Follow-ups are labelled with one of the prompt characters `$ % > ❯ #`, the site's "indicators of compromise".
-- Credit the site and write our own text rather than copying its jokes.
+- Credit the site in the README and write our own text rather than copying its jokes.
 
 ### Boot log
 
@@ -114,7 +114,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 ### Other text
 
 - Title screen: "Patchsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
-- Credits line, on the title screen and in the README: "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
+- Credits line, in the README only (the title screen stays uncluttered): "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
 - Floating messages: "Low · Will not fix", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
 - Pause: `systemctl suspend`.
 - Game over, with a plain "new best" marker when the score beats the best:
@@ -130,7 +130,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 ## Screens
 
-- **Title:** "Patchsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score, with the credits line at the bottom. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
+- **Title:** "Patchsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
 - **Play:** score, best score, Capsule icons, the Boot log, and a pause button on touch screens. The bottom corners stay clear for thumbs.
 - **Pause** and **game over:** as in [Other text](#other-text).
 - **Portrait** on touch devices: the rotate hint. The game runs in landscape only.

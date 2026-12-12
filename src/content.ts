@@ -116,8 +116,6 @@ export const text = {
   /** Drawn as each Erratum in flight. */
   erratum: "erratum",
   best: (n: number) => `best ${n}`,
-  credits:
-    "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com.",
   willNotFix: "Low · Will not fix",
   fridayPatched: "Patched. Enjoy the rest of the weekend.",
   newCapsule: "New Capsule provisioned",

@@ -19,12 +19,6 @@ interface Star {
   speed: number;
 }
 
-function creditLines(credits: string): string[] {
-  const sentences = credits.split(/(?<=\.) /);
-  const half = Math.ceil(sentences.length / 2);
-  return [sentences.slice(0, half).join(" "), sentences.slice(half).join(" ")];
-}
-
 function lumpyShape(seed: number): number[] {
   return Array.from({ length: 11 }, (_, i) => {
     const n = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
@@ -88,13 +82,6 @@ export class TitleAnimation {
     ctx.font = `400 ${17 * ui}px ${FONT}`;
     glowText(ctx, touch ? text.controlsTouch : text.controlsKeyboard, WORLD_WIDTH / 2, 700 + 6 * ui, colours.dim);
     glowText(ctx, text.best(best), WORLD_WIDTH / 2, 720 + 20 * ui, colours.dim);
-
-    ctx.font = `400 ${13 * ui}px ${FONT}`;
-    ctx.fillStyle = colours.dim;
-    const lines = ui > 1.2 ? text.credits.split(/(?<=\.) /) : creditLines(text.credits);
-    lines.forEach((line, i) => {
-      ctx.fillText(line, WORLD_WIDTH / 2, WORLD_HEIGHT - 18 - (lines.length - 1 - i) * 22 * ui);
-    });
   }
 
   private drawPatchCycle(renderer: Renderer, still: boolean): void {
