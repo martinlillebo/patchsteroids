@@ -217,7 +217,7 @@ export class Renderer {
       wrapped(e.pos.x, e.pos.y, ESCALATION_RADIUS + 2, (x, y) => envelopePath(path, x, y));
     }
     strokeGlow(ctx, path, colours.friday);
-    const question = { weight: 500, size: 12 * this.view.ui, colour: colours.friday };
+    const question = { weight: 500, size: 15 * this.view.ui, colour: colours.friday };
     for (const e of game.escalations) {
       // Write the question on whichever side of the envelope has room.
       const right = e.pos.x + 15 + this.labels.width(e.question, question) < WORLD_WIDTH - 8;
