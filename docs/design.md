@@ -69,11 +69,11 @@ Real entries are among the most famous vulnerabilities of the past year, all rat
 | Name | CVE shown in the Boot log | Related CVEs for Follow-ups | Red Hat source | Checked |
 |---|---|---|---|---|
 | PHP2Shell | CVE-2026-115560 | Important: CVE-2026-109618, CVE-2026-109619 | RHSB-2026-013 | ✓ 2026-12-12 |
-| React2Shell | CVE-2025-55182 | Important: CVE-2025-55184; Moderate: CVE-2025-55183 | CVE pages | |
-| java4shell | CVE-2026-114938 | | RHSB-2026-018 | |
-| NGINX2Root | one of its Critical CVEs | Important: CVE-2026-123634 | RHSB-2026-019 | |
-| NFS2ROOT | CVE-2026-99362 | | CVE page | |
-| ruby2shell | CVE-2026-132825 | | RHSB-2026-021 | |
+| React2Shell | CVE-2025-55182 | Important: CVE-2025-55184; Moderate: CVE-2025-55183 | CVE pages | ✓ 2026-12-12 |
+| java4shell | CVE-2026-114938 | | RHSB-2026-018 | ✓ 2026-12-12 |
+| NGINX2Root | CVE-2026-123007 | Important: CVE-2026-123634 | RHSB-2026-019 | ✓ 2026-12-12 |
+| NFS2ROOT | CVE-2026-99362 | | CVE page | ✓ 2026-12-12 |
+| ruby2shell | CVE-2026-132825 | | RHSB-2026-021 | ✓ 2026-12-12 |
 
 - ruby2shell affected Satellite 6.16–6.19: the Satellite deep cut. React2Shell does not affect RHEL; it is in for its fame.
 - Before an entry ships, confirm every CVE's rating with Red Hat's security data (`https://access.redhat.com/hydra/rest/securitydata/cve/<CVE>.json`, field `threat_severity`) and store the Red Hat link in the content file.
@@ -209,7 +209,7 @@ Each step is done when its check passes.
 1. [x] **Scaffold:** Vite + TypeScript + Vitest with npm scripts, Red Hat Mono bundled, `base: './'`. Check: `npm run dev` shows a 16:9 canvas on the tinted background, and `npm test` passes.
 2. [x] **Game logic with tests:** every rule under [Gameplay](#gameplay) is covered by a passing test, and the game logic uses no browser APIs.
 3. [ ] **Rendering and glow:** every object is drawn as described under [Look](#look) and ADR 0001, smoothly at 60 fps in a desktop browser.
-4. [ ] **Keyboard:** a full game is playable from title to game over.
+4. [x] **Keyboard:** a full game is playable from title to game over.
 5. [ ] **Touch:** a full game is playable on a phone in landscape, with the rotate hint in portrait.
-6. [ ] **Screens and content:** title animation, pause, game over and Boot log are in place; every roster entry is checked against Red Hat; all text comes from the content file.
+6. [x] **Screens and content:** title animation, pause, game over and Boot log are in place; every roster entry is checked against Red Hat; all text comes from the content file.
 7. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. The user creates the GitHub repo only once v1 is playable locally, then adds it as `origin`, sets Pages → Source to "GitHub Actions", and pushes.

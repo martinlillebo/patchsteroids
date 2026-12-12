@@ -15,13 +15,15 @@ Gathered on 2026-12-12 by a research agent. Items marked ✓ were also checked d
 - CVE-2026-115560 (session serializer mismatch), announced by PHP on 23 October as a third issue in the same feature: Red Hat `threat_severity` Critical, CVSS 8.1.
 - Sources: [RHSB-2026-013](https://access.redhat.com/security/vulnerabilities/RHSB-2026-013), [CVE-2026-115560 security data](https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-115560.json).
 
-### React2Shell
+### React2Shell ✓
 
 - CVE-2025-55182 in React Server Components 19.0–19.2.0, which also affects Next.js and similar frameworks. Disclosed 3 December 2025, CVSS 10.0, in CISA's Known Exploited Vulnerabilities catalog. Red Hat rates it Critical; no Red Hat product ships the affected packages.
 - Follow-ups published 11 December 2025: CVE-2025-55184, denial of service (Important); CVE-2025-55183, source code exposure (Moderate); CVE-2025-67779, which completed the incomplete fix for CVE-2025-55184. A further denial of service, CVE-2026-23864, followed in January 2026.
 - Sources: [react.dev, 3 Dec 2025](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components), [react.dev, 11 Dec 2025](https://react.dev/blog/2025/12/11/denial-of-service-and-source-code-exposure-in-react-server-components).
 
-### Other Criticals
+### Other Criticals ✓
+
+Every CVE in this table, and NGINX2Root's Important CVE-2026-123634, was checked against Red Hat's `threat_severity` on 2026-12-12; all match. NGINX2Root uses CVE-2026-123007 in the Boot log.
 
 | Name | CVEs | Component | Disclosed | Affected | Source |
 |---|---|---|---|---|---|

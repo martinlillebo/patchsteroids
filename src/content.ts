@@ -118,6 +118,7 @@ export const text = {
   rotate: "Rotate your phone",
   hudScore: (n: number) => `${n}`,
   hudBest: (n: number) => `best ${n}`,
+  moreCapsules: (n: number) => `+${n}`,
   bootOk: "[  OK  ]",
   bootFailed: "[FAILED]",
   patchedCritical: (name: string, cve: string) => `Patched ${name} (${cve})`,

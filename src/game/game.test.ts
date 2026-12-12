@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { addVulnerability, createGame, step, VULNERABILITY_RADIUS, type Game, type Input } from "./game.ts";
+import { roster } from "../content.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
 const IDLE: Input = { turn: 0, targetHeading: null, thrust: false, fire: false };
@@ -218,6 +219,19 @@ describe("Waves", () => {
       game.vulnerabilities = [];
     }
     expect(sizes).toEqual([4, 5, 6, 7, 8, 9, 10, 10, 10]);
+  });
+
+  test("a Wave repeats no roster name until every name is on screen", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = createGame({ seed });
+      for (let wave = 0; wave < 7; wave++) {
+        run(game, {}, 2.1);
+        const names = game.vulnerabilities.filter((v) => !v.terminal).map((v) => v.origin);
+        const distinct = new Set(names).size;
+        expect(distinct).toBe(Math.min(names.length, roster.length));
+        game.vulnerabilities = [];
+      }
+    }
   });
 });
 

@@ -1,43 +1,145 @@
 import "./style.css";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "./game/world.ts";
+import { DT, type GameEvent, type Input } from "./game/game.ts";
+import { createSession, pause, resume, start, tick } from "./game/session.ts";
+import { Keyboard } from "./input/keyboard.ts";
+import { JOYSTICK_RADIUS, Touch } from "./input/touch.ts";
+import { PAUSE_BUTTON, Renderer } from "./render/scene.ts";
+import { drawGameOver, drawJoystick, drawPause, drawRotateHint, TitleAnimation } from "./render/screens.ts";
+import { createView } from "./render/view.ts";
+import { loadBest, saveBest } from "./storage.ts";
+
+const REBOOT_GUARD = 1.2;
+const MAX_FRAME = 0.1;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
-const ctx = canvas.getContext("2d")!;
+let renderer: Renderer | null = null;
+const view = createView(canvas, () => renderer?.bake());
+renderer = new Renderer(view);
 
-function resize(): void {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const scale = Math.min(window.innerWidth / WORLD_WIDTH, window.innerHeight / WORLD_HEIGHT);
-  const cssWidth = Math.floor(WORLD_WIDTH * scale);
-  const cssHeight = Math.floor(WORLD_HEIGHT * scale);
-  canvas.style.width = `${cssWidth}px`;
-  canvas.style.height = `${cssHeight}px`;
-  canvas.width = Math.round(cssWidth * dpr);
-  canvas.height = Math.round(cssHeight * dpr);
-  draw();
+const session = createSession({ best: loadBest(), seed: Date.now() % 2 ** 31 });
+const title = new TitleAnimation();
+const coarsePointer = matchMedia("(pointer: coarse)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let sinceGameOver = 0;
+
+const isTouch = () => coarsePointer.matches || touch.used;
+const isPortrait = () => isTouch() && window.innerHeight > window.innerWidth;
+const canReboot = () => session.screen !== "gameOver" || sinceGameOver >= REBOOT_GUARD;
+
+function begin(): void {
+  if (!canReboot()) return;
+  start(session);
+  renderer!.sparks.clear();
 }
 
-function draw(): void {
-  ctx.setTransform(canvas.width / WORLD_WIDTH, 0, 0, canvas.height / WORLD_HEIGHT, 0, 0);
-  ctx.fillStyle = "#05080d";
-  ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-  ctx.strokeStyle = "rgba(80, 140, 170, 0.07)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x <= WORLD_WIDTH; x += 50) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, WORLD_HEIGHT);
-  }
-  for (let y = 0; y <= WORLD_HEIGHT; y += 50) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(WORLD_WIDTH, y);
-  }
-  ctx.stroke();
-  ctx.font = "48px 'Red Hat Mono'";
-  ctx.fillStyle = "#5ff";
-  ctx.textAlign = "center";
-  ctx.fillText("CVEsteroids", WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
+function togglePause(): void {
+  if (session.screen === "playing") pause(session);
+  else if (session.screen === "paused") resume(session);
 }
 
-window.addEventListener("resize", resize);
-resize();
-document.fonts.ready.then(draw);
+const keyboard = new Keyboard({
+  onStart: () => {
+    if (session.screen === "title" || session.screen === "gameOver") begin();
+  },
+  onPause: togglePause,
+});
+
+const touch = new Touch(view, {
+  onTap: (pos) => {
+    if (isPortrait()) return true;
+    if (session.screen === "title" || session.screen === "gameOver") {
+      begin();
+      return true;
+    }
+    if (session.screen === "paused") {
+      resume(session);
+      return true;
+    }
+    const half = PAUSE_BUTTON.size;
+    if (Math.abs(pos.x - PAUSE_BUTTON.x) < half && Math.abs(pos.y - PAUSE_BUTTON.y) < half) {
+      pause(session);
+      touch.reset();
+      return true;
+    }
+    return false;
+  },
+});
+
+window.addEventListener("blur", () => pause(session));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause(session);
+});
+
+function readInput(): Input {
+  const targetHeading = touch.targetHeading;
+  return {
+    turn: targetHeading === null ? keyboard.turn : 0,
+    targetHeading,
+    thrust: keyboard.thrust || touch.thrust,
+    fire: keyboard.fire || touch.fire,
+  };
+}
+
+function react(events: GameEvent[]): void {
+  const sparks = renderer!.sparks;
+  for (const e of events) {
+    if (e.type === "patched") sparks.burst(e.pos.x, e.pos.y, e.severity, e.severity === "Critical" ? 18 : 12, 240);
+    if (e.type === "fridayPatched") sparks.burst(e.pos.x, e.pos.y, "friday", 24, 280);
+    if (e.type === "satelliteLost") sparks.burst(e.pos.x, e.pos.y, "satellite", 36, 300);
+    if (e.type === "gameOver") {
+      saveBest(session.best);
+      sinceGameOver = 0;
+    }
+  }
+}
+
+let accumulator = 0;
+let last = performance.now();
+
+function frame(now: number): void {
+  const elapsed = Math.min((now - last) / 1000, MAX_FRAME);
+  last = now;
+  const r = renderer!;
+
+  if (isPortrait()) {
+    if (session.screen === "playing") pause(session);
+    drawRotateHint(view.ctx, canvas);
+    requestAnimationFrame(frame);
+    return;
+  }
+
+  if (session.screen !== "paused") {
+    accumulator += elapsed;
+    while (accumulator >= DT) {
+      accumulator -= DT;
+      if (session.screen === "playing" || session.screen === "gameOver") react(tick(session, readInput()));
+    }
+    r.sparks.update(elapsed);
+    if (session.screen === "gameOver") sinceGameOver += elapsed;
+  }
+
+  const ctx = r.begin(elapsed);
+  if (session.screen === "title") {
+    const still = reducedMotion.matches;
+    if (!still) title.update(elapsed);
+    title.draw(r, session.best, isTouch(), still);
+    r.sparks.draw(ctx, r.sprites);
+  } else if (session.game) {
+    const touchUi = isTouch();
+    r.drawGame(session.game, session.best, touchUi && session.screen === "playing");
+    if (touch.stick && session.screen === "playing") drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
+    if (session.screen === "paused") drawPause(ctx, view.ui);
+    if (session.screen === "gameOver") {
+      drawGameOver(ctx, session.game.score, session.best, session.newBest, canReboot());
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+document.fonts.load(`32px 'Red Hat Mono'`).finally(() => {
+  last = performance.now();
+  requestAnimationFrame(frame);
+});
+
+// Exposed for manual testing from the console.
+Object.assign(window, { cvesteroids: { session } });

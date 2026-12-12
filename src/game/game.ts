@@ -227,10 +227,12 @@ function sendWaves(game: Game): void {
   game.nextWaveIn = WAVE_DELAY;
   const count = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
   let terminalSent = false;
+  let names: string[] = [];
   for (let i = 0; i < count; i++) {
     const terminal: boolean = !terminalSent && random(game) < TERMINAL2SHELL_CHANCE;
     terminalSent ||= terminal;
-    const origin = terminal ? terminal2Shell.name : undefined;
+    if (names.length === 0) names = roster.map((r) => r.name);
+    const origin = terminal ? terminal2Shell.name : names.splice(Math.floor(random(game) * names.length), 1)[0];
     addVulnerability(game, { severity: "Critical", pos: edgePosition(game), origin });
   }
 }
