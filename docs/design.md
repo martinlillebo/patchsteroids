@@ -1,6 +1,6 @@
-# CVEsteroids: design
+# Patchsteroids: design
 
-Working title. A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Satellite, taken literally as a satellite in orbit, patches incoming vulnerabilities with errata. Terms follow [GLOSSARY.md](../GLOSSARY.md). Design agreed on 2026-12-12; progress is tracked in the [build plan](#build-plan).
+A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Satellite, taken literally as a satellite in orbit, patches incoming vulnerabilities with errata. Terms follow [GLOSSARY.md](../GLOSSARY.md). Design agreed on 2026-12-12; progress is tracked in the [build plan](#build-plan).
 
 ## Audience and tone
 
@@ -105,7 +105,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 ### Other text
 
-- Title screen: "CVEsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
+- Title screen: "Patchsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
 - Credits line, on the title screen and in the README: "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
 - Floating messages: "Low · Will not fix", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
 - Pause: `systemctl suspend`.
@@ -122,7 +122,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 ## Screens
 
-- **Title:** "CVEsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score, with the credits line at the bottom. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
+- **Title:** "Patchsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score, with the credits line at the bottom. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
 - **Play:** score, best score, Capsule icons, the Boot log, and a pause button on touch screens. The bottom corners stay clear for thumbs.
 - **Pause** and **game over:** as in [Other text](#other-text).
 - **Portrait** on touch devices: the rotate hint. The game runs in landscape only.
@@ -202,8 +202,7 @@ Recorded so they are not proposed again:
 
 ## Open items
 
-- Final title. The "steroids" sound comes from "Asteroids" itself, so any "-steroids" name keeps it. Ideas without that ending: *Houston, We Have a CVE*, *The CVE Belt*, *Errata in Orbit*.
-- Choose the final repo name before sharing links: GitHub does not redirect Pages project-site URLs after a repo rename.
+- Name the GitHub repo to match the title (`patchsteroids`) before sharing links: GitHub does not redirect Pages project-site URLs after a repo rename.
 
 ## Build plan
 

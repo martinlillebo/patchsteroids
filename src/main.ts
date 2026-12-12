@@ -142,4 +142,4 @@ document.fonts.load(`32px 'Red Hat Mono'`).finally(() => {
 });
 
 // Exposed for manual testing from the console.
-Object.assign(window, { cvesteroids: { session } });
+Object.assign(window, { patchsteroids: { session } });

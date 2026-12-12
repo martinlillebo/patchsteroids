@@ -1,4 +1,4 @@
-const KEY = "cvesteroids.best";
+const KEY = "patchsteroids.best";
 
 export function loadBest(): number {
   try {

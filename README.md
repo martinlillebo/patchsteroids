@@ -1,4 +1,4 @@
-# CVEsteroids
+# Patchsteroids
 
 A minimalistic, pun-driven Asteroids-style browser game: your Red Hat Satellite, taken literally as a satellite in orbit, patches incoming vulnerabilities with errata.
 

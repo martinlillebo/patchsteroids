@@ -1,4 +1,4 @@
-# CVEsteroids
+# Patchsteroids
 
 Minimalistic, pun-driven Asteroids-style browser game: a Red Hat Satellite in orbit patches incoming vulnerabilities with errata. Vite + TypeScript + Canvas 2D, hosted on GitHub Pages.
 

@@ -109,7 +109,7 @@ export const friday = {
 } as const;
 
 export const text = {
-  title: "CVEsteroids",
+  title: "Patchsteroids",
   start: "Press Space or tap to start",
   controlsKeyboard: "←/→ or A/D turn · ↑ or W thrust · Space fire Errata · P pause",
   controlsTouch: "Left thumb: steer and thrust · Right thumb: fire Errata",
