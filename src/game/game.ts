@@ -1,4 +1,4 @@
-import { roster, terminal2Shell, text, type RosterEntry, type Severity } from "../content.ts";
+import { friday as fridayText, roster, terminal2Shell, text, type RosterEntry, type Severity } from "../content.ts";
 import { nextRandom } from "./random.ts";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
 
@@ -23,8 +23,31 @@ const VULNERABILITY_SPEED: Record<Severity, [number, number]> = {
   Moderate: [100, 175],
 };
 const MESSAGE_SECONDS = 2;
+const WAVE_FIRST = 4;
+const WAVE_GROWTH = 1;
+const WAVE_CAP = 10;
+const WAVE_DELAY = 2;
+const SPAWN_SAFE_DISTANCE = 260;
+const TERMINAL2SHELL_CHANCE = 1 / 15;
+const FRIDAY_INTERVAL = 30;
+const FRIDAY_RUSH_INTERVAL = 15;
+const FRIDAY_JITTER = 0.15;
+export const FRIDAY_RADIUS = 30;
+const FRIDAY_SPEED = 150;
+const FRIDAY_DRIFT = 60;
+const FRIDAY_FIRST_SHOT = 0.8;
+const FRIDAY_FIRE_INTERVAL = 1.4;
+const AIM_ERROR_START = 30;
+const AIM_ERROR_BEST = 5;
+const AIM_BEST_AT_SCORE = 40_000;
+const ESCALATION_SPEED = 380;
+const ESCALATION_RANGE = 800;
+export const ESCALATION_RADIUS = 7;
 const CAPSULE_EVERY = 10_000;
 const POINTS: Record<Severity, number> = { Critical: 20, Important: 50, Moderate: 100 };
+const FRIDAY_POINTS = 990;
+const BOOT_LOG_LINES = 4;
+const BOOT_LOG_SECONDS = 4;
 const FOLLOW_UP: Record<Severity, Severity | null> = { Critical: "Important", Important: "Moderate", Moderate: null };
 
 export interface Vec {
@@ -73,12 +96,31 @@ export interface Vulnerability {
   terminal: boolean;
 }
 
+export interface Friday {
+  pos: Vec;
+  vel: Vec;
+  fireIn: number;
+  turnIn: number;
+}
+
+export interface Escalation {
+  pos: Vec;
+  vel: Vec;
+  travelled: number;
+}
+
 export interface FloatingMessage {
   text: string;
   tone: "grey" | "magenta" | "cyan";
   pos: Vec;
   age: number;
   ttl: number;
+}
+
+export interface BootLogLine {
+  status: "OK" | "FAILED";
+  text: string;
+  age: number;
 }
 
 export interface Game {
@@ -94,21 +136,32 @@ export interface Game {
   notice: string | null;
   respawnIn: number;
   over: boolean;
+  autoWaves: boolean;
+  wave: number;
+  nextWaveIn: number;
+  clock: () => Date;
+  friday: Friday | null;
+  fridayIn: number;
+  escalations: Escalation[];
+  bootLog: BootLogLine[];
 }
 
 export interface GameOptions {
   seed: number;
   /** Sends Waves automatically; turned off to set up scenarios. */
   autoWaves?: boolean;
+  /** The player's local clock, for the Friday rule. */
+  clock?: () => Date;
 }
 
 export type GameEvent =
   | { type: "patched"; severity: Severity; pos: Vec }
+  | { type: "fridayPatched"; pos: Vec }
   | { type: "satelliteLost"; pos: Vec }
   | { type: "gameOver" };
 
 export function createGame(options: GameOptions): Game {
-  return {
+  const game: Game = {
     rng: options.seed | 0,
     nextId: 1,
     satellite: newSatellite(),
@@ -120,7 +173,17 @@ export function createGame(options: GameOptions): Game {
     notice: null,
     respawnIn: 0,
     over: false,
+    autoWaves: options.autoWaves ?? true,
+    wave: 0,
+    nextWaveIn: 0,
+    clock: options.clock ?? (() => new Date()),
+    friday: null,
+    fridayIn: 0,
+    escalations: [],
+    bootLog: [],
   };
+  game.fridayIn = fridayInterval(game);
+  return game;
 }
 
 export interface VulnerabilitySpec {
@@ -154,6 +217,99 @@ export function addVulnerability(game: Game, spec: VulnerabilitySpec): Vulnerabi
   };
   game.vulnerabilities.push(v);
   return v;
+}
+
+function sendWaves(game: Game): void {
+  if (!game.autoWaves || game.vulnerabilities.length > 0) return;
+  game.nextWaveIn -= DT;
+  if (game.nextWaveIn > 0) return;
+  game.wave += 1;
+  game.nextWaveIn = WAVE_DELAY;
+  const count = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
+  let terminalSent = false;
+  for (let i = 0; i < count; i++) {
+    const terminal: boolean = !terminalSent && random(game) < TERMINAL2SHELL_CHANCE;
+    terminalSent ||= terminal;
+    const origin = terminal ? terminal2Shell.name : undefined;
+    addVulnerability(game, { severity: "Critical", pos: edgePosition(game), origin });
+  }
+}
+
+function fridayInterval(game: Game): number {
+  const now = game.clock();
+  const rush = now.getDay() === 5 && now.getHours() >= 16;
+  const base = rush ? FRIDAY_RUSH_INTERVAL : FRIDAY_INTERVAL;
+  return base * (1 + (random(game) * 2 - 1) * FRIDAY_JITTER);
+}
+
+function sendFriday(game: Game): void {
+  if (game.over) return;
+  game.fridayIn -= DT;
+  if (game.fridayIn > 0 || game.friday) return;
+  game.fridayIn = fridayInterval(game);
+  const fromLeft = random(game) < 0.5;
+  game.friday = {
+    pos: { x: fromLeft ? -FRIDAY_RADIUS : WORLD_WIDTH + FRIDAY_RADIUS, y: 150 + random(game) * (WORLD_HEIGHT - 300) },
+    vel: { x: fromLeft ? FRIDAY_SPEED : -FRIDAY_SPEED, y: 0 },
+    fireIn: FRIDAY_FIRST_SHOT,
+    turnIn: 0,
+  };
+}
+
+function moveFriday(game: Game): void {
+  const friday = game.friday;
+  if (!friday) return;
+  friday.turnIn -= DT;
+  if (friday.turnIn <= 0) {
+    friday.turnIn = 1 + random(game);
+    friday.vel.y = (Math.floor(random(game) * 3) - 1) * FRIDAY_DRIFT;
+  }
+  friday.pos.x += friday.vel.x * DT;
+  friday.pos.y = (((friday.pos.y + friday.vel.y * DT) % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
+  const gone = friday.vel.x > 0 ? friday.pos.x > WORLD_WIDTH + FRIDAY_RADIUS : friday.pos.x < -FRIDAY_RADIUS;
+  if (gone) {
+    game.friday = null;
+    return;
+  }
+  friday.fireIn -= DT;
+  const onScreen = friday.pos.x > 0 && friday.pos.x < WORLD_WIDTH;
+  if (friday.fireIn <= 0 && game.satellite && onScreen) {
+    friday.fireIn = FRIDAY_FIRE_INTERVAL;
+    escalate(game, friday, game.satellite);
+  }
+}
+
+function escalate(game: Game, friday: Friday, sat: Satellite): void {
+  const progress = Math.min(game.score / AIM_BEST_AT_SCORE, 1);
+  const maxError = (AIM_ERROR_START + (AIM_ERROR_BEST - AIM_ERROR_START) * progress) * (Math.PI / 180);
+  const aim = Math.atan2(sat.pos.y - friday.pos.y, sat.pos.x - friday.pos.x) + (random(game) * 2 - 1) * maxError;
+  game.escalations.push({
+    pos: { ...friday.pos },
+    vel: { x: Math.cos(aim) * ESCALATION_SPEED, y: Math.sin(aim) * ESCALATION_SPEED },
+    travelled: 0,
+  });
+}
+
+function moveEscalations(game: Game): void {
+  for (const e of game.escalations) {
+    e.pos.x += e.vel.x * DT;
+    e.pos.y += e.vel.y * DT;
+    e.travelled += ESCALATION_SPEED * DT;
+    wrap(e.pos);
+  }
+  game.escalations = game.escalations.filter((e) => e.travelled < ESCALATION_RANGE);
+}
+
+function edgePosition(game: Game): Vec {
+  let pos: Vec = { x: 0, y: 0 };
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const along = random(game);
+    pos = random(game) < 0.5
+      ? { x: along * WORLD_WIDTH, y: 0 }
+      : { x: 0, y: along * WORLD_HEIGHT };
+    if (!game.satellite || distance(pos, game.satellite.pos) > SPAWN_SAFE_DISTANCE) break;
+  }
+  return pos;
 }
 
 function relatedCve(game: Game, entry: RosterEntry | undefined, severity: Severity): string | null {
@@ -191,7 +347,12 @@ function newSatellite(): Satellite {
 export function step(game: Game, input: Input): GameEvent[] {
   const events: GameEvent[] = [];
   ageMessages(game);
+  ageBootLog(game);
   promoteCapsule(game, events);
+  sendWaves(game);
+  sendFriday(game);
+  moveEscalations(game);
+  moveFriday(game);
   if (game.satellite) {
     steerSatellite(game.satellite, input);
     fire(game, game.satellite, input);
@@ -199,6 +360,7 @@ export function step(game: Game, input: Input): GameEvent[] {
   moveErrata(game);
   moveVulnerabilities(game);
   hitVulnerabilities(game, events);
+  hitFriday(game, events);
   hitSatellite(game, events);
   return events;
 }
@@ -278,10 +440,30 @@ function hitVulnerabilities(game: Game, events: GameEvent[]): void {
 function hitSatellite(game: Game, events: GameEvent[]): void {
   const sat = game.satellite;
   if (!sat) return;
-  const killer = game.vulnerabilities.find(
+  const vulnerability = game.vulnerabilities.find(
     (v) => distance(v.pos, sat.pos) < VULNERABILITY_RADIUS[v.severity] + SATELLITE_HIT_RADIUS,
   );
-  if (killer) loseSatellite(game, events);
+  const friday = game.friday && plainDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
+  const escalation = game.escalations.find((e) => distance(e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS);
+  if (escalation) game.escalations.splice(game.escalations.indexOf(escalation), 1);
+  const cause = vulnerability ? vulnerability.origin : friday ? fridayText.name : escalation ? text.escalationQuoted : null;
+  if (cause) {
+    log(game, "FAILED", text.compromisedBy(cause));
+    loseSatellite(game, events);
+  }
+}
+
+function hitFriday(game: Game, events: GameEvent[]): void {
+  const friday = game.friday;
+  if (!friday) return;
+  const erratum = game.errata.find((e) => plainDistance(e.pos, friday.pos) < FRIDAY_RADIUS);
+  if (!erratum) return;
+  game.errata.splice(game.errata.indexOf(erratum), 1);
+  game.friday = null;
+  log(game, "OK", text.patchedFriday);
+  addScore(game, FRIDAY_POINTS);
+  float(game, text.fridayPatched, "magenta", friday.pos);
+  events.push({ type: "fridayPatched", pos: { ...friday.pos } });
 }
 
 function loseSatellite(game: Game, events: GameEvent[]): void {
@@ -313,6 +495,7 @@ function promoteCapsule(game: Game, events: GameEvent[]): void {
 }
 
 function patch(game: Game, target: Vulnerability): void {
+  log(game, "OK", patchedLine(target));
   game.vulnerabilities.splice(game.vulnerabilities.indexOf(target), 1);
   const followUp = FOLLOW_UP[target.severity];
   if (!followUp) {
@@ -322,6 +505,22 @@ function patch(game: Game, target: Vulnerability): void {
   for (let i = 0; i < 2; i++) {
     addVulnerability(game, { severity: followUp, pos: target.pos, origin: target.origin });
   }
+}
+
+function patchedLine(v: Vulnerability): string {
+  if (v.severity === "Critical") return text.patchedCritical(v.origin, v.cve ?? terminal2Shell.cvss);
+  if (v.cve) return text.patchedRelated(v.cve, v.origin);
+  return text.patchedFollowUp(v.origin);
+}
+
+function log(game: Game, status: BootLogLine["status"], line: string): void {
+  game.bootLog.push({ status, text: line, age: 0 });
+  if (game.bootLog.length > BOOT_LOG_LINES) game.bootLog.shift();
+}
+
+function ageBootLog(game: Game): void {
+  for (const line of game.bootLog) line.age += DT;
+  game.bootLog = game.bootLog.filter((l) => l.age < BOOT_LOG_SECONDS);
 }
 
 function addScore(game: Game, points: number): void {
@@ -341,6 +540,10 @@ function float(game: Game, message: string, tone: FloatingMessage["tone"], pos: 
 function ageMessages(game: Game): void {
   for (const m of game.messages) m.age += DT;
   game.messages = game.messages.filter((m) => m.age < m.ttl);
+}
+
+function plainDistance(a: Vec, b: Vec): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /** Distance across the wrapped screen edges. */

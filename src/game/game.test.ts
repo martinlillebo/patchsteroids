@@ -197,6 +197,248 @@ describe("Scoring", () => {
   });
 });
 
+describe("Waves", () => {
+  test("Wave 1 sends in 4 Criticals from the screen edges", () => {
+    const game = createGame({ seed: 7 });
+    step(game, IDLE);
+    expect(game.vulnerabilities).toHaveLength(4);
+    for (const v of game.vulnerabilities) {
+      expect(v.severity).toBe("Critical");
+      const edgeGap = Math.min(v.pos.x, WORLD_WIDTH - v.pos.x, v.pos.y, WORLD_HEIGHT - v.pos.y);
+      expect(edgeGap).toBeLessThan(5);
+    }
+  });
+
+  test("once the screen is clear, the next Wave sends one more Critical, up to 10", () => {
+    const game = createGame({ seed: 7 });
+    const sizes: number[] = [];
+    for (let wave = 0; wave < 9; wave++) {
+      run(game, {}, 3);
+      sizes.push(game.vulnerabilities.length);
+      game.vulnerabilities = [];
+    }
+    expect(sizes).toEqual([4, 5, 6, 7, 8, 9, 10, 10, 10]);
+  });
+});
+
+describe("Terminal2Shell", () => {
+  test("replaces about 1 in 15 Critical spawns, at most once per Wave", () => {
+    let criticals = 0;
+    let terminals = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const game = createGame({ seed });
+      for (let wave = 0; wave < 8; wave++) {
+        run(game, {}, 2.1);
+        const inWave = game.vulnerabilities.filter((v) => v.origin === "Terminal2Shell").length;
+        expect(inWave).toBeLessThanOrEqual(1);
+        criticals += game.vulnerabilities.length;
+        terminals += inWave;
+        game.vulnerabilities = [];
+      }
+    }
+    expect(terminals / criticals).toBeGreaterThan(1 / 25);
+    expect(terminals / criticals).toBeLessThan(1 / 10);
+  });
+});
+
+describe("Friday 9.9", () => {
+  const WEDNESDAY_NOON = () => new Date(2026, 11, 9, 12, 0);
+  const FRIDAY_1559 = () => new Date(2026, 11, 11, 15, 59);
+  const FRIDAY_1700 = () => new Date(2026, 11, 11, 17, 0);
+
+  function secondsUntilFriday(clock: () => Date, seed = 1): number {
+    const game = createGame({ seed, autoWaves: false, clock });
+    for (let tick = 1; tick < 120 * 60; tick++) {
+      step(game, IDLE);
+      if (game.friday) return tick / 60;
+    }
+    return Infinity;
+  }
+
+  test("appears about every 30 seconds", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(secondsUntilFriday(WEDNESDAY_NOON, seed)).toBeGreaterThan(24);
+      expect(secondsUntilFriday(WEDNESDAY_NOON, seed)).toBeLessThan(36);
+      expect(secondsUntilFriday(FRIDAY_1559, seed)).toBeGreaterThan(24);
+    }
+  });
+
+  test("appears twice as often when the local clock says Friday after 16:00", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(secondsUntilFriday(FRIDAY_1700, seed)).toBeGreaterThan(12);
+      expect(secondsUntilFriday(FRIDAY_1700, seed)).toBeLessThan(18);
+    }
+  });
+
+  function fridayArena(seed = 1): Game {
+    const game = createGame({ seed, autoWaves: false, clock: WEDNESDAY_NOON });
+    while (!game.friday) step(game, IDLE);
+    return game;
+  }
+
+  test("crosses the screen and leaves", () => {
+    const game = fridayArena();
+    const entryX = game.friday!.pos.x;
+    let lastX = entryX;
+    let ticks = 0;
+    while (game.friday && ticks++ < 30 * 60) {
+      lastX = game.friday.pos.x;
+      step(game, IDLE);
+    }
+    expect(game.friday).toBeNull();
+    expect(Math.abs(lastX - entryX)).toBeGreaterThan(WORLD_WIDTH);
+  });
+
+  /** Angles, in degrees, between each new Escalation's course and the line to the Satellite. */
+  function aimErrors(score: number): number[] {
+    const errors: number[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = fridayArena(seed);
+      game.score = score;
+      const seen = new Set<object>();
+      for (let tick = 0; tick < 6 * 60 && game.friday && game.satellite; tick++) {
+        step(game, IDLE);
+        for (const e of game.escalations) {
+          if (seen.has(e) || !game.satellite) continue;
+          seen.add(e);
+          const toSatellite = Math.atan2(game.satellite.pos.y - e.pos.y, game.satellite.pos.x - e.pos.x);
+          const course = Math.atan2(e.vel.y, e.vel.x);
+          errors.push(Math.abs(normalise(course - toSatellite)) * (180 / Math.PI));
+        }
+      }
+    }
+    return errors;
+  }
+
+  test("fires Escalations at the Satellite within ±30° at 0 points", () => {
+    const errors = aimErrors(0);
+    expect(errors.length).toBeGreaterThan(20);
+    expect(Math.max(...errors)).toBeLessThanOrEqual(30.5);
+    expect(Math.max(...errors)).toBeGreaterThan(15);
+  });
+
+  test("aims better as the score rises, down to ±5° at 40,000 points", () => {
+    const errors = aimErrors(40_000);
+    expect(errors.length).toBeGreaterThan(20);
+    expect(Math.max(...errors)).toBeLessThanOrEqual(5.5);
+    const midway = aimErrors(20_000);
+    expect(Math.max(...midway)).toBeLessThanOrEqual(18);
+    expect(Math.max(...midway)).toBeGreaterThan(8);
+  });
+
+  test("one Erratum destroys it for 990 points and a weekend message", () => {
+    const game = fridayArena();
+    game.friday!.pos = { x: 300, y: 200 };
+    game.friday!.vel = { x: 0, y: 0 };
+    game.friday!.turnIn = 99;
+    aimErratumAt(game, game.friday!.pos);
+    run(game, {}, 0.2);
+    expect(game.friday).toBeNull();
+    expect(game.score).toBe(990);
+    expect(game.messages.map((m) => m.text)).toContain("Patched. Enjoy the rest of the weekend.");
+  });
+
+  test("touching it destroys the Satellite", () => {
+    const game = fridayArena();
+    game.friday!.pos = { ...game.satellite!.pos };
+    step(game, IDLE);
+    expect(game.satellite).toBeNull();
+  });
+
+  test("touching an Escalation destroys the Satellite", () => {
+    const game = arena();
+    const sat = game.satellite!;
+    game.escalations.push({ pos: { x: sat.pos.x - 40, y: sat.pos.y }, vel: { x: 380, y: 0 }, travelled: 0 });
+    run(game, {}, 0.2);
+    expect(game.satellite).toBeNull();
+  });
+
+  test("it and its Escalations pass through Vulnerabilities", () => {
+    const game = fridayArena();
+    game.friday!.pos = { x: 300, y: 200 };
+    game.friday!.turnIn = 99;
+    game.friday!.fireIn = 99;
+    game.friday!.vel = { x: 150, y: 0 };
+    addVulnerability(game, { severity: "Critical", pos: { x: 360, y: 200 }, vel: { x: 0, y: 0 } });
+    game.escalations.push({ pos: { x: 300, y: 600 }, vel: { x: 380, y: 0 }, travelled: 0 });
+    addVulnerability(game, { severity: "Critical", pos: { x: 380, y: 600 }, vel: { x: 0, y: 0 } });
+    run(game, {}, 0.6);
+    expect(game.vulnerabilities.map((v) => v.severity)).toEqual(["Critical", "Critical"]);
+    expect(game.friday).not.toBeNull();
+    expect(game.escalations).toHaveLength(1);
+    expect(game.escalations[0]!.pos.x).toBeGreaterThan(450);
+  });
+});
+
+describe("Boot log", () => {
+  function patchOne(game: Game, severity: "Critical" | "Important" | "Moderate", origin: string) {
+    const v = addVulnerability(game, { severity, pos: FAR_CORNER, vel: { x: 0, y: 0 }, origin });
+    aimErratumAt(game, v.pos);
+    run(game, {}, 0.2);
+    game.vulnerabilities = [];
+  }
+
+  const lines = (game: Game) => game.bootLog.map((l) => `${l.status} ${l.text}`);
+
+  test("a patched Critical is logged with its CVE", () => {
+    const game = arena();
+    patchOne(game, "Critical", "PHP2Shell");
+    expect(lines(game)).toEqual(["OK Patched PHP2Shell (CVE-2026-115560)"]);
+  });
+
+  test("a Follow-up is logged with a related CVE only when Red Hat rates it at the Follow-up's Severity", () => {
+    const game = arena();
+    patchOne(game, "Important", "React2Shell");
+    patchOne(game, "Moderate", "React2Shell");
+    patchOne(game, "Moderate", "PHP2Shell");
+    expect(lines(game)).toEqual([
+      "OK Patched CVE-2025-55184 (React2Shell)",
+      "OK Patched CVE-2025-55183 (React2Shell)",
+      "OK Patched follow-up to PHP2Shell",
+    ]);
+  });
+
+  test("a patched Friday 9.9 is logged", () => {
+    const game = arena();
+    game.friday = { pos: { x: 300, y: 200 }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
+    aimErratumAt(game, game.friday.pos);
+    run(game, {}, 0.2);
+    expect(lines(game)).toEqual(["OK Patched Friday 9.9"]);
+  });
+
+  test("a lost Satellite is logged as FAILED with what compromised it", () => {
+    const byVulnerability = arena();
+    addVulnerability(byVulnerability, { severity: "Moderate", pos: byVulnerability.satellite!.pos, vel: { x: 0, y: 0 }, origin: "ruby2shell" });
+    step(byVulnerability, IDLE);
+    expect(lines(byVulnerability)).toEqual(["FAILED Satellite compromised by ruby2shell"]);
+
+    const byEscalation = arena();
+    byEscalation.escalations.push({ pos: { ...byEscalation.satellite!.pos }, vel: { x: 0, y: 0 }, travelled: 0 });
+    step(byEscalation, IDLE);
+    expect(lines(byEscalation)).toEqual(['FAILED Satellite compromised by "Are we affected?"']);
+
+    const byFriday = arena();
+    byFriday.friday = { pos: { ...byFriday.satellite!.pos }, vel: { x: 0, y: 0 }, fireIn: 99, turnIn: 99 };
+    step(byFriday, IDLE);
+    expect(lines(byFriday)).toEqual(["FAILED Satellite compromised by Friday 9.9"]);
+  });
+
+  test("shows the last 4 lines, each fading after about 4 seconds", () => {
+    const game = arena();
+    for (const name of ["PHP2Shell", "React2Shell", "java4shell", "NGINX2Root", "NFS2ROOT"]) {
+      patchOne(game, "Critical", name);
+    }
+    expect(lines(game)).toEqual([
+      "OK Patched React2Shell (CVE-2025-55182)",
+      "OK Patched java4shell (CVE-2026-114938)",
+      "OK Patched NGINX2Root (CVE-2026-123007)",
+      "OK Patched NFS2ROOT (CVE-2026-99362)",
+    ]);
+    run(game, {}, 4.2);
+    expect(game.bootLog).toEqual([]);
+  });
+});
+
 describe("Vulnerabilities", () => {
   test("an Erratum hit turns a Critical into 2 Important Follow-ups and uses up the Erratum", () => {
     const game = arena();

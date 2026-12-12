@@ -206,8 +206,8 @@ Recorded so they are not proposed again:
 
 Each step is done when its check passes.
 
-1. [ ] **Scaffold:** Vite + TypeScript + Vitest with npm scripts, Red Hat Mono bundled, `base: './'`. Check: `npm run dev` shows a 16:9 canvas on the tinted background, and `npm test` passes.
-2. [ ] **Game logic with tests:** every rule under [Gameplay](#gameplay) is covered by a passing test, and the game logic uses no browser APIs.
+1. [x] **Scaffold:** Vite + TypeScript + Vitest with npm scripts, Red Hat Mono bundled, `base: './'`. Check: `npm run dev` shows a 16:9 canvas on the tinted background, and `npm test` passes.
+2. [x] **Game logic with tests:** every rule under [Gameplay](#gameplay) is covered by a passing test, and the game logic uses no browser APIs.
 3. [ ] **Rendering and glow:** every object is drawn as described under [Look](#look) and ADR 0001, smoothly at 60 fps in a desktop browser.
 4. [ ] **Keyboard:** a full game is playable from title to game over.
 5. [ ] **Touch:** a full game is playable on a phone in landscape, with the rotate hint in portrait.
