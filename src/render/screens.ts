@@ -26,7 +26,10 @@ function creditLines(credits: string): string[] {
 }
 
 function lumpyShape(seed: number): number[] {
-  return Array.from({ length: 11 }, (_, i) => 0.8 + 0.25 * Math.abs(Math.sin(seed * 12.9898 + i * 78.233)));
+  return Array.from({ length: 11 }, (_, i) => {
+    const n = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+    return 0.78 + 0.3 * (n - Math.floor(n));
+  });
 }
 
 /**
@@ -110,7 +113,7 @@ export class TitleAnimation {
       const path = new Path2D();
       vulnerabilityPath(path, criticalX(t), SAT.y, t * 0.3, VULNERABILITY_RADIUS.Critical, shape);
       strokeGlow(ctx, path, severityColours.Critical);
-      ctx.font = `600 13px ${FONT}`;
+      ctx.font = `600 15px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       glowText(ctx, entry.name, criticalX(t), SAT.y, severityColours.Critical);
