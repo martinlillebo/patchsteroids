@@ -20,6 +20,8 @@ npm test         # game logic tests
 npm run build    # typecheck and build to dist/
 ```
 
+Commits run Prettier, typecheck and tests through a pre-commit hook (installed by `npm install`). Pushes to `main` deploy to GitHub Pages.
+
 The design, build plan and domain language are in [docs/design.md](docs/design.md) and [GLOSSARY.md](GLOSSARY.md).
 
 ## Licence

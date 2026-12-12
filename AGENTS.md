@@ -13,4 +13,7 @@ Minimalistic, pun-driven Asteroids-style browser game: a Red Hat Satellite in or
 
 - Use npm on Node 26 for installs and scripts.
 - Game logic is pure TypeScript with no DOM or browser APIs, and every rule in it has a Vitest test.
-- All player-facing text lives in the content file.
+- All player-facing text lives in the content file, `src/content.ts`; the page title is injected from it at build time.
+- Layout: `src/game/` pure game logic and session flow, `src/render/` Canvas drawing, `src/input/` keyboard and touch, `src/audio/` synthesised sound, `src/storage.ts` browser storage, `src/main.ts` wiring and the loop.
+- A pre-commit hook runs Prettier, typecheck and tests. Prettier skips Markdown, so docs keep their hand-written formatting.
+- In dev builds, `window.patchsteroids.session` exposes the running game for testing from the console.

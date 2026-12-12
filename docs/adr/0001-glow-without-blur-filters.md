@@ -7,3 +7,7 @@ The neon glow is drawn in plain Canvas 2D by stroking each outline two or three 
 - `ctx.filter` blur on an offscreen canvas: no error and no effect on Safari and iOS, where it sits behind a disabled flag (as of December 2026).
 - `shadowBlur` per object: one blur pass per draw call; acceptable only when baking sprites.
 - WebGL bloom: real bloom, but a second rendering path and a few hundred lines of code; kept as a possible later upgrade.
+
+## Later note (2026-12-12)
+
+Glowing text labels follow the same sprite approach: each distinct label is baked once into a small canvas and reused (`src/render/labels.ts`), because stroking and filling text every frame showed the same per-call cost.

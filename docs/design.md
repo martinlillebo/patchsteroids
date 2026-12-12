@@ -144,7 +144,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 ## Screens
 
 - **Title:** "Patchsteroids" in large text over a looping animation. Stars stream past, the Satellite flies along with its thruster flickering, and every few seconds a Vulnerability drifts in and is patched into Follow-ups. Below it: the start prompt, the controls and the best score. Stars appear only on this screen. With the system's "reduce motion" setting on, a still frame replaces the loop.
-- **Play:** score, best score, Capsule icons, the Boot log, and a pause button on touch screens. The bottom corners stay clear for thumbs.
+- **Play:** score, best score, Capsule icons, the Boot log, the speaker icon, a "ROUND n" banner as each Wave starts, and a pause button on touch screens. The bottom corners stay clear for thumbs.
 - **Pause** and **game over:** as in [Other text](#other-text).
 - **Portrait** on touch devices: the rotate hint. The game runs in landscape only.
 
@@ -176,15 +176,16 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 
 - Vite + TypeScript and Canvas 2D, with no runtime dependencies besides the font. npm on Node 26.
 - Game logic is pure TypeScript with no DOM or browser APIs: a fixed timestep, seeded randomness, and an injected clock for the Friday rule. Rendering and input sit on top of it.
-- Vitest covers the game logic (splitting, wrap-around, collisions, scoring, Waves, respawn, the Friday clock, Terminal2Shell rarity) and validates the content file (every real entry has a Red Hat link and a valid Severity). Rendering has no tests.
+- Vitest covers the game logic (splitting, wrap-around, collisions, scoring, Waves, respawn, the Friday clock, Terminal2Shell and Classic rarity, labels, Boot log, game over stats, screen flow), the heartbeat tempo, and validates the content file (every real entry has a Red Hat link and a valid Severity). Rendering has no tests. `tsconfig.game.json` typechecks the game logic without DOM types, so a browser API there fails the build.
 - Rendering guardrails, on top of ADR 0001:
   - Cap `devicePixelRatio` at 2.
   - Draw particles from a fixed pool with a hard cap.
   - Stroke each shape as one path per glow pass; separately stroked segments look beaded.
   - Multiply blur sizes by `devicePixelRatio` when baking sprites, since `shadowBlur` ignores the canvas transform.
-  - Clip long glowing paths to the viewport; an off-screen glowing path has crashed Safari tabs on iPhone.
+  - Clip long glowing paths to the viewport; an off-screen glowing path has crashed Safari tabs on iPhone. Today every glowing path is short and off-screen copies are skipped, so nothing is clipped yet; add clipping with the first long path.
+  - Bake glowing text labels into cached sprites rather than stroking text every frame (`src/render/labels.ts`).
   - Test on a real iPhone: desktop profilers hide Safari's GPU cost.
-- Best score in `localStorage`.
+- Best score and the sound setting in `localStorage`.
 - Deploy: GitHub Actions to GitHub Pages, with Vite `base: './'`.
 - Browsers: current Chrome, Firefox and Safari, including on iPhone.
 - Licence: MIT for code and text; the font keeps the SIL OFL.
@@ -204,11 +205,11 @@ Tune these by playtesting.
 | Terminal2Shell | ~1 in 15 Critical spawns, max 1 per Wave |
 | Extra Capsule | every 10,000 points |
 | Boot log | 4 lines, each fading after ~4 s |
-| Play area | 16:9 |
+| Play area | 16:9, 1600 × 900 game units |
 | Particles | ~200 max |
-| Play area in game units | 1600 × 900 |
 | Vulnerability radius: Critical / Important / Moderate | 64 / 41 / 22 |
 | Erratum fire interval | ~0.12 s |
+| Escalation speed / range | 280 units/s / 800 units (about half a screen width) |
 | Classics (Shellshock, xz backdoor) | ~1 in 12 Critical spawns, max 1 per Wave |
 
 ## Decided against
@@ -227,7 +228,15 @@ Recorded so they are not proposed again:
 
 ## Open items
 
-- Name the GitHub repo to match the title (`patchsteroids`) before sharing links: GitHub does not redirect Pages project-site URLs after a repo rename.
+- Enable GitHub Pages: Settings → Pages → Source: "GitHub Actions", then re-run the latest deploy. Every push so far builds and tests cleanly and stops at the Pages step. The game will be at `https://martinlillebo.github.io/patchsteroids/`. Keep the repo name: GitHub does not redirect Pages project-site URLs after a rename.
+- Ideas suggested on 2026-12-12 but not yet decided:
+  - Respawn safety: wait for Escalations to clear too, or give a new Satellite a short grace period.
+  - Show the ROUND banner during the gap between Waves, with Criticals arriving as it fades.
+  - Guarantee one Terminal2Shell in Waves 2–4 so every player sees it.
+  - A title-screen hint when the Friday rush is on.
+  - Rebalance the title screen layout now that the credits line is gone.
+  - Respect "reduce motion" during play too (calmer sparks and banner).
+  - Open Graph tags and image for link previews; a web app manifest for full-screen play from the iPhone home screen; a "copy score" button on game over.
 
 ## Build plan
 
@@ -240,4 +249,4 @@ Each step is done when its check passes.
 5. [ ] **Touch:** a full game is playable on a phone in landscape, with the rotate hint in portrait.
 6. [x] **Screens and content:** title animation, pause, game over and Boot log are in place; every roster entry is checked against Red Hat; all text comes from the content file.
 7. [ ] **Audio:** the effects and heartbeat under [Audio](#audio) play, and M or the speaker icon mutes them. Check by ear on desktop and iPhone.
-8. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. The user creates the GitHub repo only once v1 is playable locally, then adds it as `origin`, sets Pages → Source to "GitHub Actions", and pushes.
+8. [ ] **Deploy workflow:** a GitHub Actions workflow builds and deploys to Pages. Done so far: the workflow, the `patchsteroids` repo as `origin`, and pushes. Left: set Pages → Source to "GitHub Actions" and see the game live.

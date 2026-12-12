@@ -33,8 +33,12 @@ A Vulnerability left behind when an Erratum only partly fixes its parent; always
 _Avoid_: fragment, child, debris, split
 
 **Wave**:
-A batch of Critical Vulnerabilities; the next one arrives once the screen is clear.
+A batch of Critical Vulnerabilities; the next one arrives once the screen is clear. Shown to players as "ROUND n" when it starts.
 _Avoid_: level, stage, lifecycle environment
+
+**Classic**:
+A famous older Critical (Shellshock, the xz backdoor) that rarely replaces a roster entry in a Wave.
+_Avoid_: legacy, retro, oldie
 
 **Friday 9.9**:
 A hostile that crosses the screen and fires Escalations at the Satellite; the game's equivalent of the flying saucer. Not a Vulnerability: it never splits.
