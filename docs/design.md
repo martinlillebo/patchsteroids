@@ -183,7 +183,7 @@ Tune these by playtesting.
 | Setting | Value |
 |---|---|
 | Criticals in Wave 1 / added per Wave / cap | 4 / 1 / 10 |
-| Errata on screen at once | 4 |
+| Errata on screen at once | 5 |
 | Erratum range | about one screen width |
 | Respawn clearance | no Vulnerability within 1/5 of the play-area height of the centre |
 | Friday 9.9 interval | ~30 s, ~15 s on Friday after 16:00 local time |

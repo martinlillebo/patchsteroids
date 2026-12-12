@@ -132,7 +132,7 @@ describe("Errata", () => {
     expect(game.errata.length).toBeGreaterThan(0);
   });
 
-  test("holding fire shoots Errata at a steady rate, never more than 4 on screen", () => {
+  test("holding fire shoots Errata at a steady rate, never more than 5 on screen", () => {
     const game = arena();
     step(game, { ...IDLE, fire: true });
     expect(game.errata).toHaveLength(1);
@@ -144,8 +144,8 @@ describe("Errata", () => {
       most = Math.max(most, game.errata.length);
       counts.push(game.errata.length);
     }
-    expect(most).toBe(4);
-    expect(counts[5]).toBeLessThan(4); // not a burst of 4 at once
+    expect(most).toBe(5);
+    expect(counts[5]).toBeLessThan(5); // not a burst of 5 at once
   });
 
   test("an Erratum fades after travelling about one screen width", () => {
