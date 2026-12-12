@@ -136,6 +136,11 @@ export const text = {
   start: "Press Space or tap to start",
   controlsKeyboard: "←/→ or A/D turn · ↑ or W thrust · Space fire Errata · P pause · M sound",
   controlsTouch: "Left thumb: steer and thrust · Right thumb: fire Errata",
+  /** Shown during play until the player has used that control. */
+  hintSteerTouch: "Drag here to steer",
+  hintFireTouch: "Hold here to fire Errata",
+  hintSteerKeys: "←/→ or A/D turn · ↑ or W thrust",
+  hintFireKeys: "Hold Space to fire Errata",
   /** Drawn as each Erratum in flight. */
   erratum: "erratum",
   best: (n: number) => `best ${n}`,

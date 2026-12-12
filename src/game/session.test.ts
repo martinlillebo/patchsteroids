@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Input } from "./game.ts";
 import { addVulnerability } from "./game.ts";
 import { createSession, pause, resume, start, tick } from "./session.ts";
+import { COMPACT_WORLD } from "./world.ts";
 
 const IDLE: Input = { turn: 0, targetHeading: null, thrust: false, fire: false };
 
@@ -70,5 +71,52 @@ describe("Session", () => {
     expect(session.game!.score).toBe(0);
     expect(session.game!.capsules).toBe(2);
     expect(session.newBest).toBe(false);
+  });
+
+  test("starts the game in the play area it is given", () => {
+    const session = createSession({ best: 0, seed: 1 });
+    start(session, COMPACT_WORLD);
+    expect(session.game!.world).toEqual(COMPACT_WORLD);
+    start(session);
+    expect(session.game!.world).toEqual(COMPACT_WORLD); // still playing, so no restart
+  });
+
+  test("learns the controls the player uses during play, and only then", () => {
+    const session = createSession({ best: 0, seed: 1 });
+    start(session);
+    pause(session);
+    tick(session, { ...IDLE, fire: true, thrust: true });
+    expect(session.learned).toEqual({ steer: false, fire: false });
+
+    resume(session);
+    tick(session, IDLE);
+    expect(session.learned).toEqual({ steer: false, fire: false });
+    tick(session, { ...IDLE, targetHeading: 1 });
+    expect(session.learned).toEqual({ steer: true, fire: false });
+    tick(session, { ...IDLE, fire: true });
+    expect(session.learned).toEqual({ steer: true, fire: true });
+
+    loseAll(session, 0);
+    start(session);
+    expect(session.learned).toEqual({ steer: true, fire: true });
+  });
+
+  test("Space held from the start prompt doesn't count as firing until it is pressed again", () => {
+    const session = createSession({ best: 0, seed: 1 });
+    start(session);
+    tick(session, { ...IDLE, fire: true });
+    expect(session.learned.fire).toBe(false);
+    tick(session, IDLE);
+    tick(session, { ...IDLE, fire: true });
+    expect(session.learned.fire).toBe(true);
+  });
+
+  test("turning or thrusting alone counts as steering", () => {
+    for (const input of [{ turn: 1 as const }, { thrust: true }]) {
+      const session = createSession({ best: 0, seed: 1 });
+      start(session);
+      tick(session, { ...IDLE, ...input });
+      expect(session.learned.steer).toBe(true);
+    }
   });
 });

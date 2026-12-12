@@ -5,8 +5,15 @@ import { Keyboard } from "./input/keyboard.ts";
 import { JOYSTICK_RADIUS, Touch } from "./input/touch.ts";
 import { Sound } from "./audio/sound.ts";
 import { hitsButton, PAUSE_BUTTON, Renderer, SOUND_BUTTON } from "./render/scene.ts";
-import { drawGameOver, drawJoystick, drawPause, drawRotateHint, TitleAnimation } from "./render/screens.ts";
-import { createView, toWorld } from "./render/view.ts";
+import {
+  drawControlHints,
+  drawGameOver,
+  drawJoystick,
+  drawPause,
+  drawRotateHint,
+  TitleAnimation,
+} from "./render/screens.ts";
+import { chooseWorld, createView, toScreen } from "./render/view.ts";
 import { loadBest, saveBest } from "./storage.ts";
 
 const REBOOT_GUARD = 1.2;
@@ -30,7 +37,7 @@ const canReboot = () => session.screen !== "gameOver" || sinceGameOver >= REBOOT
 
 function begin(): void {
   if (!canReboot()) return;
-  start(session);
+  start(session, chooseWorld());
   renderer!.reset();
 }
 
@@ -49,7 +56,7 @@ const keyboard = new Keyboard({
 
 // Mouse users can click the speaker too; touches are handled by Touch below.
 canvas.addEventListener("click", (e) => {
-  if (hitsButton(SOUND_BUTTON, toWorld(view, e.clientX, e.clientY))) sound.toggleMute();
+  if (hitsButton(SOUND_BUTTON, toScreen(view, e.clientX, e.clientY))) sound.toggleMute();
 });
 
 const touch = new Touch(view, {
@@ -112,6 +119,7 @@ function react(events: GameEvent[]): void {
 
 let accumulator = 0;
 let last = performance.now();
+let playTime = 0;
 
 function frame(now: number): void {
   const elapsed = Math.min((now - last) / 1000, MAX_FRAME);
@@ -134,6 +142,7 @@ function frame(now: number): void {
     r.update(elapsed);
     sound.heartbeat(elapsed, session.game, session.screen === "playing");
     if (session.screen === "gameOver") sinceGameOver += elapsed;
+    if (session.screen === "playing") playTime += elapsed;
   }
 
   const ctx = r.begin(elapsed);
@@ -145,11 +154,19 @@ function frame(now: number): void {
   } else if (session.game) {
     const touchUi = isTouch();
     r.drawGame(session.game, session.best, touchUi && session.screen === "playing");
-    if (touch.stick && session.screen === "playing")
-      drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
+    if (session.screen === "playing") {
+      drawControlHints(ctx, {
+        learned: session.learned,
+        touch: touchUi,
+        ui: view.ui,
+        time: playTime,
+        joystickRadius: JOYSTICK_RADIUS,
+      });
+      if (touch.stick) drawJoystick(ctx, touch.stick.origin, touch.stick.knob, JOYSTICK_RADIUS);
+    }
     if (session.screen === "paused") drawPause(ctx, view.ui);
     if (session.screen === "gameOver") {
-      drawGameOver(ctx, session.game, session.best, session.newBest, canReboot());
+      drawGameOver(ctx, session.game, session.best, session.newBest, canReboot(), view.ui);
     }
   }
   r.drawSoundButton(sound.muted);

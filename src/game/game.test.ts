@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { addVulnerability, createGame, step, VULNERABILITY_RADIUS, type Game, type Input } from "./game.ts";
 import { classics, friday, roster } from "../content.ts";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
+import { COMPACT_WORLD, FULL_WORLD } from "./world.ts";
+
+const WORLD_WIDTH = FULL_WORLD.width;
+const WORLD_HEIGHT = FULL_WORLD.height;
 
 const IDLE: Input = { turn: 0, targetHeading: null, thrust: false, fire: false };
 
@@ -331,6 +334,90 @@ describe("Waves", () => {
         expect(distinct).toBe(Math.min(names.length, roster.length));
         game.vulnerabilities = [];
       }
+    }
+  });
+});
+
+describe("Compact play area", () => {
+  function compact(seed = 1, autoWaves = false): Game {
+    return createGame({ seed, autoWaves, world: COMPACT_WORLD });
+  }
+
+  test("the Satellite starts at its centre and wraps at its edges", () => {
+    const game = compact();
+    const sat = game.satellite!;
+    expect(sat.pos).toEqual({ x: COMPACT_WORLD.width / 2, y: COMPACT_WORLD.height / 2 });
+    sat.pos = { x: COMPACT_WORLD.width - 2, y: COMPACT_WORLD.height - 2 };
+    sat.vel = { x: 300, y: 300 };
+    run(game, {}, 0.1);
+    expect(sat.pos.x).toBeLessThan(40);
+    expect(sat.pos.y).toBeLessThan(40);
+  });
+
+  test("Waves send proportionally fewer Criticals, just inside its edges", () => {
+    const game = compact(7, true);
+    const sizes: number[] = [];
+    for (let wave = 0; wave < 9; wave++) {
+      while (!step(game, IDLE).some((e) => e.type === "waveStarted"));
+      for (const v of game.vulnerabilities) {
+        const { x, y } = v.pos;
+        const edgeGap = Math.min(x, COMPACT_WORLD.width - x, y, COMPACT_WORLD.height - y);
+        expect(edgeGap).toBeGreaterThanOrEqual(VULNERABILITY_RADIUS.Critical * 1.08);
+      }
+      sizes.push(game.vulnerabilities.length);
+      game.vulnerabilities = [];
+    }
+    expect(sizes).toEqual([3, 4, 4, 5, 6, 6, 7, 7, 7]);
+  });
+
+  test("an Erratum fades after about its width, an Escalation after about half", () => {
+    const game = compact();
+    step(game, { ...IDLE, fire: true });
+    const erratum = game.errata[0]!;
+    let ticks = 0;
+    while (game.errata.includes(erratum)) {
+      step(game, IDLE);
+      ticks++;
+    }
+    expect((ticks / 60) * 950).toBeCloseTo(COMPACT_WORLD.width, -2);
+
+    const e = { pos: { x: 100, y: 100 }, vel: { x: 280, y: 0 }, travelled: 0, question: "Quick call?" };
+    game.escalations.push(e);
+    ticks = 0;
+    while (game.escalations.includes(e)) {
+      step(game, IDLE);
+      ticks++;
+    }
+    expect((ticks / 60) * 280).toBeCloseTo(COMPACT_WORLD.width / 2, -1);
+  });
+
+  test("a Capsule waits for 1/5 of its height to clear around its centre", () => {
+    const game = compact();
+    game.satellite = null;
+    game.respawnIn = 0;
+    const centre = { x: COMPACT_WORLD.width / 2, y: COMPACT_WORLD.height / 2 };
+    const clearance = COMPACT_WORLD.height / 5 + VULNERABILITY_RADIUS.Moderate;
+    const v = addVulnerability(game, {
+      severity: "Moderate",
+      pos: { x: centre.x + clearance - 5, y: centre.y },
+      vel: { x: 0, y: 0 },
+    });
+    step(game, IDLE);
+    expect(game.satellite).toBeNull();
+    v.pos.x += 10;
+    step(game, IDLE);
+    expect(game.satellite!.pos).toEqual(centre);
+  });
+
+  test("the Friday 9.9 enters from just outside its sides", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const game = compact(seed);
+      game.fridayIn = 0;
+      step(game, IDLE);
+      const x = game.friday!.pos.x;
+      expect(x < 0 || x > COMPACT_WORLD.width).toBe(true);
+      expect(x).toBeLessThan(COMPACT_WORLD.width + 40);
+      expect(game.friday!.pos.y).toBeLessThan(COMPACT_WORLD.height);
     }
   });
 });

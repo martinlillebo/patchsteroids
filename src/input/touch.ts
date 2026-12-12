@@ -1,7 +1,6 @@
-import { WORLD_WIDTH } from "../game/world.ts";
-import { toWorld, type View } from "../render/view.ts";
+import { SCREEN_WIDTH, toScreen, type View } from "../render/view.ts";
 
-/** In world units. */
+/** In screen units. */
 export const JOYSTICK_RADIUS = 90;
 const DEAD_ZONE = 14;
 const THRUST_THRESHOLD = 0.55;
@@ -36,9 +35,9 @@ export class Touch {
       e.preventDefault();
       this.used = true;
       for (const t of Array.from(e.changedTouches)) {
-        const pos = toWorld(this.view, t.clientX, t.clientY);
+        const pos = toScreen(this.view, t.clientX, t.clientY);
         if (actions.onTap(pos)) continue;
-        if (pos.x < WORLD_WIDTH / 2) {
+        if (pos.x < SCREEN_WIDTH / 2) {
           if (!this.stick) this.stick = { id: t.identifier, origin: pos, knob: pos };
         } else {
           this.firing.add(t.identifier);
@@ -49,7 +48,7 @@ export class Touch {
       e.preventDefault();
       for (const t of Array.from(e.changedTouches)) {
         if (this.stick?.id !== t.identifier) continue;
-        const pos = toWorld(this.view, t.clientX, t.clientY);
+        const pos = toScreen(this.view, t.clientX, t.clientY);
         const dx = pos.x - this.stick.origin.x;
         const dy = pos.y - this.stick.origin.y;
         const len = Math.hypot(dx, dy);

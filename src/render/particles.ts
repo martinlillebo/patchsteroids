@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH } from "../game/world.ts";
+import { FULL_WORLD, type World } from "../game/world.ts";
 import { drawSprite, type Sprite } from "./sprites.ts";
 
 const MAX_PARTICLES = 200;
@@ -28,6 +28,8 @@ export class Sparks {
     sprite: "",
   }));
   private cursor = 0;
+  /** The area sparks wrap around. */
+  world: World = FULL_WORLD;
 
   burst(x: number, y: number, sprite: string, count: number, speed: number): void {
     for (let i = 0; i < count; i++) {
@@ -57,8 +59,9 @@ export class Sparks {
       }
       p.vx *= drag;
       p.vy *= drag;
-      p.x = (p.x + p.vx * dt + WORLD_WIDTH) % WORLD_WIDTH;
-      p.y = (p.y + p.vy * dt + WORLD_HEIGHT) % WORLD_HEIGHT;
+      const { width, height } = this.world;
+      p.x = (p.x + p.vx * dt + width) % width;
+      p.y = (p.y + p.vy * dt + height) % height;
     }
   }
 

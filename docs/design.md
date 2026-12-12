@@ -21,7 +21,7 @@ A minimalistic, pun-driven Asteroids-style browser game: the player's Red Hat Sa
 
 ### Errata
 
-- Holding fire shoots Errata at a steady rate, with a cap on Errata on screen. Each fades after travelling about one screen width.
+- Holding fire shoots Errata at a steady rate, with a cap on Errata on screen. Each fades after travelling about one play-area width.
 - Errata hit Vulnerabilities and the Friday 9.9.
 - Each Erratum is drawn as the green word "erratum", trailing its course, with a bright head where it hits. This teaches the term without a tutorial.
 
@@ -125,6 +125,7 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
 ### Other text
 
 - Title screen: "Patchsteroids", "Press Space or tap to start", the controls for the current device, and "best <n>".
+- Control hints during play, for players who skipped the title screen; see [Controls](#controls).
 - Credits line, in the README only (the title screen stays uncluttered): "Not affiliated with or endorsed by Red Hat or Atari. Red Hat and Satellite are trademarks of Red Hat; Asteroids is a trademark of Atari. Terminal2Shell: terminal2shell.com."
 - Floating messages: "Patched!", "Patched. Enjoy the rest of the weekend.", "New Capsule provisioned", "Promoting Capsule to Satellite… (unsupported procedure)".
 - Pause: `systemctl suspend`.
@@ -169,14 +170,17 @@ The lines are, in order: a Critical, a Follow-up with a related CVE, a Follow-up
   - On the left half, a joystick appears where the thumb lands. The Satellite turns toward its direction at normal turning speed, and pushing past a threshold thrusts.
   - Holding anywhere on the right half fires.
   - Tap to start or reboot.
-- Landscape only, with the same 16:9 play area on every screen and black bars where the screen shape differs.
+- **Control hints:** until the player has steered and fired once since the page loaded, play shows a hint for each unused control. On touch screens: a ghost joystick circling bottom left, "Drag here to steer", and a pulsing green ring bottom right, "Hold here to fire Errata". On keyboards: the keys at the bottom centre. Space held from the start prompt does not count as firing.
+- Landscape only, 16:9, with black bars where the screen shape differs.
+- **Compact play area** on small screens, per [ADR 0002](adr/0002-compact-play-area-on-small-screens.md): where the full play area would show at under 0.6 CSS pixels per unit (phones), a game uses a smaller one (1120 × 630), drawn zoomed in so outlines and labels are bigger. Sizes and speeds stay the same in game units; Waves send proportionally fewer Criticals. The choice is made as each game starts.
+- **Readable text:** labels in the play area never show below a minimum on-screen size (about 13 CSS px for names, 10.5 for CVEs), so on phones they can spill past their outlines. HUD, Boot log, pause and game over text scale up on small screens; the Boot log wraps long lines and keeps clear of the buttons.
 - The game logic accepts either a turn direction (keyboard) or a target heading (touch), plus thrust and fire.
 
 ## Tech
 
 - Vite + TypeScript and Canvas 2D, with no runtime dependencies besides the font. npm on Node 26.
 - Game logic is pure TypeScript with no DOM or browser APIs: a fixed timestep, seeded randomness, and an injected clock for the Friday rule. Rendering and input sit on top of it.
-- Vitest covers the game logic (splitting, wrap-around, collisions, scoring, Waves, respawn, the Friday clock, Terminal2Shell and Classic rarity, labels, Boot log, game over stats, screen flow), the heartbeat tempo, and validates the content file (every real entry has a Red Hat link and a valid Severity). Rendering has no tests. `tsconfig.game.json` typechecks the game logic without DOM types, so a browser API there fails the build.
+- Vitest covers the game logic (splitting, wrap-around, collisions, scoring, Waves, respawn, the Friday clock, Terminal2Shell and Classic rarity, labels, Boot log, game over stats, screen flow, the compact play area, which controls the player has used), the heartbeat tempo, and validates the content file (every real entry has a Red Hat link and a valid Severity). Rendering has no tests. `tsconfig.game.json` typechecks the game logic without DOM types, so a browser API there fails the build.
 - Rendering guardrails, on top of ADR 0001:
   - Cap `devicePixelRatio` at 2.
   - Draw particles from a fixed pool with a hard cap.
@@ -205,11 +209,12 @@ Tune these by playtesting.
 | Terminal2Shell | ~1 in 15 Critical spawns, max 1 per Wave |
 | Extra Capsule | every 10,000 points |
 | Boot log | 4 lines, each fading after ~4 s |
-| Play area | 16:9, 1600 × 900 game units |
+| Play area | 16:9, 1600 × 900 game units; compact 1120 × 630 below 0.6 CSS px per unit |
+| Criticals per Wave, compact play area | scaled by width: 3, 4, 4, 5, 6, 6, then 7 |
 | Particles | ~200 max |
 | Vulnerability radius: Critical / Important / Moderate | 64 / 41 / 22 |
 | Erratum fire interval | ~0.12 s |
-| Escalation speed / range | 280 units/s / 800 units (about half a screen width) |
+| Escalation speed / range | 280 units/s / half the play-area width |
 | Classics (Shellshock, xz backdoor) | ~1 in 12 Critical spawns, max 1 per Wave |
 
 ## Decided against

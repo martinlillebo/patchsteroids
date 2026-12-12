@@ -8,7 +8,7 @@ import {
   type Severity,
 } from "../content.ts";
 import { nextRandom } from "./random.ts";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "./world.ts";
+import { FULL_WORLD, type World } from "./world.ts";
 
 export const DT = 1 / 60;
 const TURN_RATE = 4.5;
@@ -18,11 +18,13 @@ const MAX_SPEED = 560;
 export const SATELLITE_RADIUS = 18;
 const SATELLITE_HIT_RADIUS = 14;
 const RESPAWN_DELAY = 1.5;
-const RESPAWN_CLEARANCE = WORLD_HEIGHT / 5;
+/** As a share of the play-area height. */
+const RESPAWN_CLEARANCE = 1 / 5;
 const FIRE_INTERVAL = 0.16 / 1.3;
 const MAX_ERRATA = 5;
 export const ERRATUM_SPEED = 950;
-const ERRATUM_RANGE = WORLD_WIDTH;
+/** As a share of the play-area width. */
+const ERRATUM_RANGE = 1;
 
 export const VULNERABILITY_RADIUS: Record<Severity, number> = { Critical: 64, Important: 41, Moderate: 22 };
 const VULNERABILITY_SPEED: Record<Severity, [number, number]> = {
@@ -55,7 +57,8 @@ const AIM_ERROR_START = 30;
 const AIM_ERROR_BEST = 5;
 const AIM_BEST_AT_SCORE = 40_000;
 const ESCALATION_SPEED = 280;
-const ESCALATION_RANGE = 800;
+/** As a share of the play-area width. */
+const ESCALATION_RANGE = 1 / 2;
 export const ESCALATION_RADIUS = 7;
 const CAPSULE_EVERY = 10_000;
 const POINTS: Record<Severity, number> = { Critical: 20, Important: 50, Moderate: 100 };
@@ -148,6 +151,7 @@ export interface GameStats {
 }
 
 export interface Game {
+  world: World;
   rng: number;
   nextId: number;
   satellite: Satellite | null;
@@ -173,6 +177,8 @@ export interface Game {
 
 export interface GameOptions {
   seed: number;
+  /** The full play area when left out. */
+  world?: World;
   /** Sends Waves automatically; turned off to set up scenarios. */
   autoWaves?: boolean;
   /** The player's local clock, for the Friday rule. */
@@ -189,10 +195,12 @@ export type GameEvent =
   | { type: "waveStarted"; wave: number };
 
 export function createGame(options: GameOptions): Game {
+  const world = options.world ?? FULL_WORLD;
   const game: Game = {
+    world,
     rng: options.seed | 0,
     nextId: 1,
-    satellite: newSatellite(),
+    satellite: newSatellite(world),
     capsules: 2,
     score: 0,
     errata: [],
@@ -257,7 +265,9 @@ function sendWaves(game: Game, events: GameEvent[]): void {
   game.wave += 1;
   game.nextWaveIn = WAVE_DELAY;
   events.push({ type: "waveStarted", wave: game.wave });
-  const count = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
+  const full = Math.min(WAVE_FIRST + (game.wave - 1) * WAVE_GROWTH, WAVE_CAP);
+  // A smaller play area gets proportionally fewer Criticals, so it isn't more crowded.
+  const count = Math.max(1, Math.round((full * game.world.width) / FULL_WORLD.width));
   let terminalSent = false;
   let classicSent = false;
   let names: string[] = [];
@@ -289,8 +299,9 @@ function sendFriday(game: Game): void {
   if (game.fridayIn > 0 || game.friday) return;
   game.fridayIn = fridayInterval(game);
   const fromLeft = random(game) < 0.5;
+  const { width, height } = game.world;
   game.friday = {
-    pos: { x: fromLeft ? -FRIDAY_RADIUS : WORLD_WIDTH + FRIDAY_RADIUS, y: 150 + random(game) * (WORLD_HEIGHT - 300) },
+    pos: { x: fromLeft ? -FRIDAY_RADIUS : width + FRIDAY_RADIUS, y: 150 + random(game) * (height - 300) },
     vel: { x: fromLeft ? FRIDAY_SPEED : -FRIDAY_SPEED, y: 0 },
     fireIn: FRIDAY_FIRST_SHOT,
     turnIn: 0,
@@ -306,14 +317,15 @@ function moveFriday(game: Game): void {
     friday.vel.y = (Math.floor(random(game) * 3) - 1) * FRIDAY_DRIFT;
   }
   friday.pos.x += friday.vel.x * DT;
-  friday.pos.y = (((friday.pos.y + friday.vel.y * DT) % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
-  const gone = friday.vel.x > 0 ? friday.pos.x > WORLD_WIDTH + FRIDAY_RADIUS : friday.pos.x < -FRIDAY_RADIUS;
+  const { width, height } = game.world;
+  friday.pos.y = (((friday.pos.y + friday.vel.y * DT) % height) + height) % height;
+  const gone = friday.vel.x > 0 ? friday.pos.x > width + FRIDAY_RADIUS : friday.pos.x < -FRIDAY_RADIUS;
   if (gone) {
     game.friday = null;
     return;
   }
   friday.fireIn -= DT;
-  const onScreen = friday.pos.x > 0 && friday.pos.x < WORLD_WIDTH;
+  const onScreen = friday.pos.x > 0 && friday.pos.x < width;
   if (friday.fireIn <= 0 && game.satellite && onScreen) {
     friday.fireIn = FRIDAY_FIRE_INTERVAL;
     escalate(game, friday, game.satellite);
@@ -337,27 +349,28 @@ function moveEscalations(game: Game): void {
     e.pos.x += e.vel.x * DT;
     e.pos.y += e.vel.y * DT;
     e.travelled += ESCALATION_SPEED * DT;
-    wrap(e.pos);
+    wrap(game.world, e.pos);
   }
-  game.escalations = game.escalations.filter((e) => e.travelled < ESCALATION_RANGE);
+  game.escalations = game.escalations.filter((e) => e.travelled < ESCALATION_RANGE * game.world.width);
 }
 
 /** A point just inside one of the screen edges, so a new Critical is fully visible. */
 function edgePosition(game: Game): Vec {
   let pos: Vec = { x: 0, y: 0 };
+  const { width, height } = game.world;
   for (let attempt = 0; attempt < 10; attempt++) {
     const inset = VULNERABILITY_RADIUS.Critical * OUTLINE_MAX + random(game) * EDGE_SPREAD;
     const side = Math.floor(random(game) * 4);
     const along = random(game);
-    const x = inset + along * (WORLD_WIDTH - 2 * inset);
-    const y = inset + along * (WORLD_HEIGHT - 2 * inset);
+    const x = inset + along * (width - 2 * inset);
+    const y = inset + along * (height - 2 * inset);
     pos = [
       { x, y: inset },
-      { x, y: WORLD_HEIGHT - inset },
+      { x, y: height - inset },
       { x: inset, y },
-      { x: WORLD_WIDTH - inset, y },
+      { x: width - inset, y },
     ][side]!;
-    if (!game.satellite || distance(pos, game.satellite.pos) > SPAWN_SAFE_DISTANCE) break;
+    if (!game.satellite || distance(game.world, pos, game.satellite.pos) > SPAWN_SAFE_DISTANCE) break;
   }
   return pos;
 }
@@ -384,9 +397,9 @@ function pick<T>(game: Game, items: readonly T[]): T {
   return items[Math.floor(random(game) * items.length)]!;
 }
 
-function newSatellite(): Satellite {
+function newSatellite(world: World): Satellite {
   return {
-    pos: { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 },
+    pos: { x: world.width / 2, y: world.height / 2 },
     vel: { x: 0, y: 0 },
     heading: -Math.PI / 2,
     thrusting: false,
@@ -405,7 +418,7 @@ export function step(game: Game, input: Input): GameEvent[] {
   moveEscalations(game);
   moveFriday(game);
   if (game.satellite) {
-    steerSatellite(game.satellite, input);
+    steerSatellite(game.world, game.satellite, input);
     fire(game, game.satellite, input, events);
   }
   moveErrata(game);
@@ -416,7 +429,7 @@ export function step(game: Game, input: Input): GameEvent[] {
   return events;
 }
 
-function steerSatellite(sat: Satellite, input: Input): void {
+function steerSatellite(world: World, sat: Satellite, input: Input): void {
   const maxTurn = TURN_RATE * DT;
   if (input.targetHeading !== null) {
     const diff = wrapAngle(input.targetHeading - sat.heading);
@@ -441,7 +454,7 @@ function steerSatellite(sat: Satellite, input: Input): void {
   }
   sat.pos.x += sat.vel.x * DT;
   sat.pos.y += sat.vel.y * DT;
-  wrap(sat.pos);
+  wrap(world, sat.pos);
 }
 
 function fire(game: Game, sat: Satellite, input: Input, events: GameEvent[]): void {
@@ -462,9 +475,9 @@ function moveErrata(game: Game): void {
     e.pos.x += e.vel.x * DT;
     e.pos.y += e.vel.y * DT;
     e.travelled += ERRATUM_SPEED * DT;
-    wrap(e.pos);
+    wrap(game.world, e.pos);
   }
-  game.errata = game.errata.filter((e) => e.travelled < ERRATUM_RANGE);
+  game.errata = game.errata.filter((e) => e.travelled < ERRATUM_RANGE * game.world.width);
 }
 
 function moveVulnerabilities(game: Game): void {
@@ -472,13 +485,15 @@ function moveVulnerabilities(game: Game): void {
     v.pos.x += v.vel.x * DT;
     v.pos.y += v.vel.y * DT;
     v.angle += v.spin * DT;
-    wrap(v.pos);
+    wrap(game.world, v.pos);
   }
 }
 
 function hitVulnerabilities(game: Game, events: GameEvent[]): void {
   for (const erratum of [...game.errata]) {
-    const target = game.vulnerabilities.find((v) => distance(v.pos, erratum.pos) < VULNERABILITY_RADIUS[v.severity]);
+    const target = game.vulnerabilities.find(
+      (v) => distance(game.world, v.pos, erratum.pos) < VULNERABILITY_RADIUS[v.severity],
+    );
     if (!target) continue;
     game.errata.splice(game.errata.indexOf(erratum), 1);
     patch(game, target);
@@ -491,10 +506,13 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
   const sat = game.satellite;
   if (!sat) return;
   const vulnerability = game.vulnerabilities.find(
-    (v) => distance(v.pos, sat.pos) < VULNERABILITY_RADIUS[v.severity] + SATELLITE_HIT_RADIUS,
+    (v) => distance(game.world, v.pos, sat.pos) < VULNERABILITY_RADIUS[v.severity] + SATELLITE_HIT_RADIUS,
   );
-  const friday = game.friday && fridayDistance(game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
-  const escalation = game.escalations.find((e) => distance(e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS);
+  const friday =
+    game.friday && fridayDistance(game.world, game.friday.pos, sat.pos) < FRIDAY_RADIUS + SATELLITE_HIT_RADIUS;
+  const escalation = game.escalations.find(
+    (e) => distance(game.world, e.pos, sat.pos) < ESCALATION_RADIUS + SATELLITE_HIT_RADIUS,
+  );
   if (escalation) game.escalations.splice(game.escalations.indexOf(escalation), 1);
   const cause = vulnerability
     ? vulnerability.origin
@@ -512,7 +530,7 @@ function hitSatellite(game: Game, events: GameEvent[]): void {
 function hitFriday(game: Game, events: GameEvent[]): void {
   const friday = game.friday;
   if (!friday) return;
-  const erratum = game.errata.find((e) => fridayDistance(e.pos, friday.pos) < FRIDAY_RADIUS);
+  const erratum = game.errata.find((e) => fridayDistance(game.world, e.pos, friday.pos) < FRIDAY_RADIUS);
   if (!erratum) return;
   game.errata.splice(game.errata.indexOf(erratum), 1);
   game.friday = null;
@@ -538,9 +556,10 @@ function promoteCapsule(game: Game, events: GameEvent[]): void {
     events.push({ type: "gameOver" });
     return;
   }
-  const centre = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
+  const centre = { x: game.world.width / 2, y: game.world.height / 2 };
   const blocked = game.vulnerabilities.some(
-    (v) => distance(v.pos, centre) - VULNERABILITY_RADIUS[v.severity] < RESPAWN_CLEARANCE,
+    (v) =>
+      distance(game.world, v.pos, centre) - VULNERABILITY_RADIUS[v.severity] < RESPAWN_CLEARANCE * game.world.height,
   );
   if (blocked) {
     game.notice = text.promoting;
@@ -548,7 +567,7 @@ function promoteCapsule(game: Game, events: GameEvent[]): void {
   }
   game.notice = null;
   game.capsules -= 1;
-  game.satellite = newSatellite();
+  game.satellite = newSatellite(game.world);
 }
 
 function patch(game: Game, target: Vulnerability): void {
@@ -587,7 +606,7 @@ function addScore(game: Game, points: number, events: GameEvent[]): void {
   const earned = Math.floor(game.score / CAPSULE_EVERY) - before;
   if (earned > 0) {
     game.capsules += earned;
-    float(game, text.newCapsule, "cyan", { x: WORLD_WIDTH / 2, y: 110 });
+    float(game, text.newCapsule, "cyan", { x: game.world.width / 2, y: 110 });
     events.push({ type: "capsuleProvisioned" });
   }
 }
@@ -602,22 +621,22 @@ function ageMessages(game: Game): void {
 }
 
 /** The Friday 9.9 wraps top to bottom but not left to right, as it crosses the screen and leaves. */
-function fridayDistance(a: Vec, b: Vec): number {
-  return Math.hypot(a.x - b.x, minImage(a.y - b.y, WORLD_HEIGHT));
+function fridayDistance(world: World, a: Vec, b: Vec): number {
+  return Math.hypot(a.x - b.x, minImage(a.y - b.y, world.height));
 }
 
 /** Distance across the wrapped screen edges. */
-function distance(a: Vec, b: Vec): number {
-  return Math.hypot(minImage(a.x - b.x, WORLD_WIDTH), minImage(a.y - b.y, WORLD_HEIGHT));
+function distance(world: World, a: Vec, b: Vec): number {
+  return Math.hypot(minImage(a.x - b.x, world.width), minImage(a.y - b.y, world.height));
 }
 
 function minImage(d: number, size: number): number {
   return d - size * Math.round(d / size);
 }
 
-function wrap(pos: Vec): void {
-  pos.x = ((pos.x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
-  pos.y = ((pos.y % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
+function wrap(world: World, pos: Vec): void {
+  pos.x = ((pos.x % world.width) + world.width) % world.width;
+  pos.y = ((pos.y % world.height) + world.height) % world.height;
 }
 
 /** Maps an angle into (-π, π]. */
