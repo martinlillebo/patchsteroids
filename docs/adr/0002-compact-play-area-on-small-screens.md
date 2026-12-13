@@ -8,6 +8,7 @@ Zoom alone is not enough: at 1.4× a CVE still shows at about 7 px. Labels in th
 
 - Phones play a slightly different game: less room, and things cross the screen about 1.4× faster relative to its size. Best scores across device types are not strictly comparable; they are only kept per browser anyway.
 - Tuning values tied to the screen (Erratum range, Escalation range, respawn clearance) are shares of the play area, not fixed units.
+- Exception to "speeds stay the same": Erratum speed scales with the play-area width (950 → 665 units/s), so an Erratum crosses a phone screen in the same time as a desktop one. At full speed the word "erratum" was too fast to read on a phone. Escalations were already slow enough.
 - Labels and glow sprites are baked at the play area's zoom so they stay sharp.
 
 ## Considered Options

@@ -370,16 +370,26 @@ describe("Compact play area", () => {
     expect(sizes).toEqual([3, 4, 4, 5, 6, 6, 7, 7, 7]);
   });
 
+  test("an Erratum flies slower in proportion to its width, so it crosses it in the same time", () => {
+    const full = arena();
+    step(full, { ...IDLE, fire: true });
+    const game = compact();
+    step(game, { ...IDLE, fire: true });
+    const speed = (g: Game) => Math.hypot(g.errata[0]!.vel.x, g.errata[0]!.vel.y);
+    expect(speed(game) / speed(full)).toBeCloseTo(COMPACT_WORLD.width / FULL_WORLD.width, 5);
+  });
+
   test("an Erratum fades after about its width, an Escalation after about half", () => {
     const game = compact();
     step(game, { ...IDLE, fire: true });
     const erratum = game.errata[0]!;
+    const speed = Math.hypot(erratum.vel.x, erratum.vel.y);
     let ticks = 0;
     while (game.errata.includes(erratum)) {
       step(game, IDLE);
       ticks++;
     }
-    expect((ticks / 60) * 950).toBeCloseTo(COMPACT_WORLD.width, -2);
+    expect((ticks / 60) * speed).toBeCloseTo(COMPACT_WORLD.width, -2);
 
     const e = { pos: { x: 100, y: 100 }, vel: { x: 280, y: 0 }, travelled: 0, question: "Quick call?" };
     game.escalations.push(e);

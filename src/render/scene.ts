@@ -31,7 +31,7 @@ export const MIN_PX = {
   name: 13,
   cve: 10.5,
   followUp: 11,
-  erratum: 10,
+  erratum: 12,
   friday: 11,
   question: 12,
   message: 12.5,
@@ -313,7 +313,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(flipped ? course + Math.PI : course);
-    const style = { weight: 600, size: this.readable(12, MIN_PX.erratum), colour: colours.errata };
+    const style = { weight: 700, size: this.readable(12, MIN_PX.erratum), colour: colours.errata };
     const reach = this.labels.width(text.erratum, style) + 10;
     if (travelled < reach) {
       ctx.save();

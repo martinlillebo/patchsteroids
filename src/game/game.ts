@@ -22,6 +22,7 @@ const RESPAWN_DELAY = 1.5;
 const RESPAWN_CLEARANCE = 1 / 5;
 const FIRE_INTERVAL = 0.16 / 1.3;
 const MAX_ERRATA = 5;
+/** On the full play area; a smaller one scales it by width, so the word stays readable on phones. */
 export const ERRATUM_SPEED = 950;
 /** As a share of the play-area width. */
 const ERRATUM_RANGE = 1;
@@ -462,19 +463,25 @@ function fire(game: Game, sat: Satellite, input: Input, events: GameEvent[]): vo
   if (!input.fire || sat.fireCooldown > 0 || game.errata.length >= MAX_ERRATA) return;
   sat.fireCooldown = FIRE_INTERVAL;
   const dir = { x: Math.cos(sat.heading), y: Math.sin(sat.heading) };
+  const speed = erratumSpeed(game.world);
   game.errata.push({
     pos: { x: sat.pos.x + dir.x * SATELLITE_RADIUS, y: sat.pos.y + dir.y * SATELLITE_RADIUS },
-    vel: { x: dir.x * ERRATUM_SPEED + sat.vel.x, y: dir.y * ERRATUM_SPEED + sat.vel.y },
+    vel: { x: dir.x * speed + sat.vel.x, y: dir.y * speed + sat.vel.y },
     travelled: 0,
   });
   events.push({ type: "fired" });
 }
 
+function erratumSpeed(world: World): number {
+  return (ERRATUM_SPEED * world.width) / FULL_WORLD.width;
+}
+
 function moveErrata(game: Game): void {
+  const speed = erratumSpeed(game.world);
   for (const e of game.errata) {
     e.pos.x += e.vel.x * DT;
     e.pos.y += e.vel.y * DT;
-    e.travelled += ERRATUM_SPEED * DT;
+    e.travelled += speed * DT;
     wrap(game.world, e.pos);
   }
   game.errata = game.errata.filter((e) => e.travelled < ERRATUM_RANGE * game.world.width);
