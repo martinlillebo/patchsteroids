@@ -4,6 +4,8 @@
 
 A minimalistic, pun-driven Asteroids-style browser game: your Red Hat Satellite, taken literally as a satellite in orbit, patches incoming vulnerabilities with errata.
 
+[![The Satellite firing errata at PHP2Shell while a Friday 9.9 asks "Are we affected?"](docs/screenshot.png)](https://martinlillebo.github.io/patchsteroids/)
+
 ## Play
 
 - **Keyboard:** ←/→ or A/D to turn, ↑ or W to thrust, hold Space to fire, P or Esc to pause, M to toggle sound.
